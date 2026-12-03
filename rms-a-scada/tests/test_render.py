@@ -1,0 +1,76 @@
+import csv
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from PIL import Image, ImageFilter
+
+import layout
+import render
+import sprites
+import symbols
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="module")
+def out(tmp_path_factory):
+    d = tmp_path_factory.mktemp("out")
+    r = subprocess.run([sys.executable, str(ROOT / "build" / "build.py"), "--out", str(d)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return d
+
+
+def used():
+    return sorted({(i.sym, i.axis) for i in layout.station().instances})
+
+
+def test_background_png(out):
+    assert Image.open(out / "background.png").size == (1740, 900)
+    assert Image.open(out / "background@2x.png").size == (3480, 1800)
+
+
+def test_state_pngs_same_size(out):
+    for sym, axis in used():
+        stem = sprites.file_stem(sym, axis)
+        _, _, w, h = symbols.local_box(sym, axis)
+        for s in symbols.SYMBOLS[sym]:
+            assert Image.open(out / "symbols" / f"{stem}__{s}.png").size == (w, h), (stem, s)
+            assert Image.open(out / "symbols" / f"{stem}__{s}@2x.png").size == (2 * w, 2 * h), (stem, s)
+
+
+def test_transparent_edges(out):
+    # a sprite whose drawing touches its border has been clipped
+    for sym, axis in used():
+        stem = sprites.file_stem(sym, axis)
+        for s in symbols.SYMBOLS[sym]:
+            a = Image.open(out / "symbols" / f"{stem}__{s}.png").getchannel("A")
+            w, h = a.size
+            edge = [a.getpixel((x, 0)) for x in range(w)] + [a.getpixel((x, h - 1)) for x in range(w)]
+            edge += [a.getpixel((0, y)) for y in range(h)] + [a.getpixel((w - 1, y)) for y in range(h)]
+            assert max(edge) == 0, (stem, s)
+
+
+def test_covers_neutral(out, tmp_path):
+    neutral = {f"{sprites.file_stem(s, a)}__neutral": sprites.sprite_svg(s, a, None) for s, a in used()}
+    render.svg_to_png(neutral, tmp_path, 1)
+    for sym, axis in used():
+        stem = sprites.file_stem(sym, axis)
+        n = Image.open(tmp_path / f"{stem}__neutral.png").getchannel("A").point(lambda v: 255 if v > 128 else 0)
+        n = n.filter(ImageFilter.MinFilter(3))
+        for s in symbols.SYMBOLS[sym]:
+            a = Image.open(out / "symbols" / f"{stem}__{s}.png").getchannel("A")
+            miss = sum(1 for nv, av in zip(n.tobytes(), a.tobytes()) if nv and av == 0)
+            assert miss == 0, (stem, s, miss)
+
+
+def test_build_outputs(out):
+    rows = list(csv.DictReader((out / "placement.csv").open(encoding="utf-8"), delimiter=";"))
+    assert len(rows) == 44
+    for r in rows:
+        for fn in r["files"].split("|"):
+            assert (out / "symbols" / fn).exists(), fn
+    html = (out / "preview.html").read_text(encoding="utf-8")
+    assert "background.png" in html and "symbols/" in html

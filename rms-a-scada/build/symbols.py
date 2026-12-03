@@ -90,7 +90,10 @@ def _valve_body(state, axis):
 def _valve_manual(state, axis):
     s = _valve_body(state, axis)
     s += vcyl(0, 0, 0.6, 0.55, 0.14, dome=False)
-    ang = {"open": 0.0, "transit": 0.5, "closed": 1.0}.get(state or "open", 0.0)
+    if state is None:
+        # neutral background copy has no lever, so every state's lever covers it
+        return s
+    ang = {"open": 0.0, "transit": 0.5, "closed": 1.0}.get(state, 0.0)
     # lever: along axis when open, across when closed
     du, dv = 1.6 * (1 - ang), 1.6 * ang
     a = P(*W(0, 0, 1.2, axis))
@@ -262,5 +265,5 @@ def draw(sym: str, state: str | None, axis: str = "x") -> str:
     s = f'<g transform="translate({f(-ox)},{f(-oy)})">{_raw(sym, state, axis)}</g>'
     if state == "fault":
         l, t, w, h = local_box(sym, axis)
-        s += badge(l + w - 8, t + 8)
+        s += badge(l + w - 9, t + 9)
     return s
