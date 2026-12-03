@@ -46,10 +46,10 @@ class Station:
 
 # x positions along the gas train
 X_IN0, X_201, X_PT_IN, X_TT_IN, X_H1 = -6.0, -1.5, 1.5, 3.0, 6.0
-X_30A, X_FLT, X_PDT, X_30B, X_H2 = 9.0, 16.0, 19.1, 23.0, 26.0
-X_504A, X_USM, X_PT_USM, X_TT_USM, X_504B, X_511, X_H3 = 29.0, 37.0, 42.2, 43.6, 48.0, 38.5, 51.0
+X_30A, X_FLT, X_PDT, X_30B, X_H2 = 9.0, 16.0, 19.1, 22.5, 26.0
+X_504A, X_USM, X_PT_USM, X_TT_USM, X_504B, X_511, X_H3 = 29.0, 37.0, 42.2, 43.6, 47.6, 38.5, 51.0
 X_50A, X_FT, X_PT_FT, X_TT_FT, X_50B, X_H4 = 54.0, 61.0, 65.6, 67.0, 71.0, 74.0
-X_60A, X_EX, X_60R, X_PT_R, X_60B, X_H5 = 77.0, 83.0, 89.5, 93.4, 97.0, 100.0
+X_60A, X_EX, X_60R, X_PT_R, X_60B, X_H5 = 77.5, 83.0, 89.5, 93.4, 97.0, 100.0
 X_PSV, X_SW, X_211, X_PT_OUT, X_TT_OUT, X_OUT1 = 103.5, 106.0, 110.0, 113.5, 115.0, 118.0
 X_COLD_RISER, X_HOT_RISER = 80.9, 85.3
 
@@ -154,11 +154,11 @@ def station(n_filters=3, n_meter_lines=3, n_reg_lines=3, n_heaters=3) -> Station
     # ---- boilers, pumps, water headers ----
     x_hs = [HEATER_X0 + HEATER_DX * i for i in range(n_heaters)]
     Pp(Pipe(((X_HOT_RISER, Y_HOT_HDR, WZ_HOT), (min(x_hs), Y_HOT_HDR, WZ_HOT)), 7, "hot"))
-    Pp(Pipe(((X_COLD_RISER, Y_COLD_HDR, WZ_COLD), (min(x_hs) - 10.5, Y_COLD_HDR, WZ_COLD)), 7, "cold"))
+    Pp(Pipe(((X_COLD_RISER, Y_COLD_HDR, WZ_COLD), (min(x_hs) - 12.0, Y_COLD_HDR, WZ_COLD)), 7, "cold"))
     for i, xh in enumerate(x_hs, 1):
-        xp = xh - 10.5
+        xp = xh - 12.0
         I(Instance(f"Kazan-{i}", "heater", xh, HEATER_Y, 0.8, "y"))
-        I(Instance(f"Pompa-{i}", "pump", xp, 40.6, WZ_COLD, "y"))
+        I(Instance(f"Pompa-{i}", "pump", xp, 39.6, WZ_COLD, "y"))
         Sx(Static("fan", xh + 2.6, HEATER_Y + 5.6, 0.0, "y"))
         Pp(Pipe(((xp, Y_COLD_HDR, WZ_COLD), (xp, 42.5, WZ_COLD), (xh - 1.5, 42.5, WZ_COLD),
                  (xh - 1.5, HEATER_Y - 3.6, WZ_COLD), (xh - 1.5, HEATER_Y - 3.6, 2.6)), 6, "cold"))

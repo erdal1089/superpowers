@@ -1,0 +1,49 @@
+"""Per-instance sprite boxes, sprite SVGs and the Reliance placement list."""
+
+import csv
+
+import symbols
+from scene import anchor
+from style import defs
+
+
+def file_stem(sym: str, axis: str) -> str:
+    return sym if axis == "x" else f"{sym}_y"
+
+
+def screen_box(inst) -> tuple[int, int, int, int]:
+    X, Y = anchor(inst.x, inst.y, inst.z)
+    l, t, w, h = symbols.local_box(inst.sym, inst.axis)
+    return X + l, Y + t, w, h
+
+
+def placement_rows(st) -> list[dict]:
+    rows = []
+    for i in st.instances:
+        x, y, w, h = screen_box(i)
+        stem = file_stem(i.sym, i.axis)
+        files = "|".join(f"{stem}__{s}.png" for s in symbols.SYMBOLS[i.sym])
+        rows.append({"tag": i.tag, "symbol": stem, "files": files, "x": x, "y": y, "w": w, "h": h})
+    return rows
+
+
+def write_placement(rows, path) -> None:
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        wr = csv.DictWriter(fh, fieldnames=["tag", "symbol", "files", "x", "y", "w", "h"], delimiter=";")
+        wr.writeheader()
+        wr.writerows(rows)
+
+
+def sprite_svg(sym: str, axis: str, state) -> str:
+    l, t, w, h = symbols.local_box(sym, axis)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{l} {t} {w} {h}">'
+            f'{defs()}{symbols.draw(sym, state, axis)}</svg>')
+
+
+def symbol_svgs(st) -> dict[str, str]:
+    """File stem (no extension) -> sprite SVG, for every symbol/axis used in the station."""
+    out = {}
+    for sym, axis in sorted({(i.sym, i.axis) for i in st.instances}):
+        for s in symbols.SYMBOLS[sym]:
+            out[f"{file_stem(sym, axis)}__{s}"] = sprite_svg(sym, axis, s)
+    return out
