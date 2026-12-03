@@ -3,6 +3,7 @@
 
 from iso import P, S
 from prims import (R_MAJ, R_MIN, badge, box, end_ellipse, f, flange, hcyl, poly, shadow, tube, vcyl, TONES)
+import statics
 from style import COLOR, STATES, STEEL as T, mix
 
 SYMBOLS = {
@@ -33,8 +34,8 @@ _BOX = {
     ("psv", "y"): (-10, -44, 40, 49),
     ("pressure_switch", "x"): (-13, -37, 34, 39),
     ("pressure_switch", "y"): (-13, -37, 34, 39),
-    ("heater", "x"): (-55, -97, 118, 127),
-    ("heater", "y"): (-55, -97, 118, 127),
+    ("heater", "x"): (-55, -97, 118, 135),
+    ("heater", "y"): (-55, -97, 118, 135),
     ("pump", "x"): (-18, -43, 44, 59),
     ("pump", "y"): (-18, -43, 44, 59),
     ("turbine_meter", "x"): (-25, -36, 58, 58),
@@ -198,6 +199,9 @@ def _heater(state, axis):
     s += f'<circle cx="{f(wx)}" cy="{f(wy)}" r="3.2" fill="{T["lcd"]}" stroke="{T["s3"]}" stroke-width="1"/>'
     # stack
     s += vcyl(*W(-2.6, 0, 0, axis)[:2], z + 1.6, 3.2, 0.42, dome=False)
+    # combustion-air fan beside the burner (always steel; part of this sprite so nothing hides it)
+    fx, fy, _ = W(4.2, 2.3, 0, axis)
+    s += statics.fan(fx, fy, "y" if axis == "x" else "x")
     return s
 
 

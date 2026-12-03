@@ -51,3 +51,11 @@ def test_csv_roundtrip(tmp_path):
     rows = list(csv.DictReader(p.open(encoding="utf-8"), delimiter=";"))
     assert len(rows) == 44
     assert {r["tag"] for r in rows} == TAGS
+
+
+def test_rows_fit_two_lines():
+    rows = sprites.placement_rows(layout.station(2, 2, 2, 2))
+    for i, a in enumerate(rows):
+        assert 0 <= a["x"] and a["x"] + a["w"] <= 1740 and 0 <= a["y"] and a["y"] + a["h"] <= 900, a
+        for b in rows[i + 1:]:
+            assert not (a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]), (a["tag"], b["tag"])

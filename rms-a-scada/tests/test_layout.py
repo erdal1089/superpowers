@@ -50,7 +50,7 @@ def test_statics_counts():
     assert kinds.count("filter") == 3
     assert kinds.count("exchanger") == 3
     assert kinds.count("pdt") == 3
-    assert kinds.count("fan") == 3
+    assert kinds.count("fan") == 0  # fans are drawn inside the heater sprite (review I-1)
     assert kinds.count("fuel_meter") == 1
     assert kinds.count("pt") == 10
     assert kinds.count("tt") == 10
@@ -72,3 +72,34 @@ def test_parametric():
     tags = {i.tag for i in layout.station(n_meter_lines=2).instances}
     assert "FT-3" not in tags and "503A" not in tags and "503B" not in tags
     assert "FT-2" in tags
+
+
+def test_fuel_branch_regulators():
+    st = layout.station()
+    regs = [s for s in st.statics if s.kind == "regulator"]
+    for tag in ("761B-SS", "762B-SS"):
+        ss = by_tag(st)[tag]
+        assert any(r.y == ss.y and r.x < ss.x for r in regs), tag
+
+
+def test_everything_on_a_skid():
+    st = layout.station()
+    for o in list(st.instances) + list(st.statics):
+        assert any(x0 <= o.x <= x1 and y0 <= o.y <= y1 for x0, y0, x1, y1 in st.skids), o
+
+
+def test_pt_tt_not_crowded():
+    st = layout.station()
+    tx = [s for s in st.statics if s.kind in ("pt", "tt")]
+    for i, a in enumerate(tx):
+        for b in tx[i + 1:]:
+            if a.y == b.y:
+                assert abs(a.x - b.x) >= 2.5, (a, b)
+
+
+def test_check_rejects_unfit_layouts():
+    import pytest
+    layout.check(layout.station())
+    layout.check(layout.station(2, 2, 2, 2))
+    with pytest.raises(ValueError):
+        layout.check(layout.station(4, 4, 4, 4))

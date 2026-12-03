@@ -74,3 +74,21 @@ def test_build_outputs(out):
             assert (out / "symbols" / fn).exists(), fn
     html = (out / "preview.html").read_text(encoding="utf-8")
     assert "background.png" in html and "symbols/" in html
+
+
+def test_composite_matches_truth(out, tmp_path):
+    """background.png + every sprite at its placement == scene drawn with those states."""
+    st = layout.station()
+    states = {i.tag: symbols.SYMBOLS[i.sym][0] for i in st.instances}
+    import scene
+    render.svg_to_png({"truth": scene.background_svg(st, states)}, tmp_path, 1)
+    truth = Image.open(tmp_path / "truth.png").convert("RGB")
+    comp = Image.open(out / "background.png").convert("RGBA")
+    for r in sprites.placement_rows(st):
+        comp.alpha_composite(Image.open(out / "symbols" / r["files"].split("|")[0]).convert("RGBA"), (r["x"], r["y"]))
+    comp = comp.convert("RGB")
+    from PIL import ImageChops
+    r, g, b = ImageChops.difference(truth, comp).split()
+    worst = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    bad = worst.point(lambda v: 255 if v > 60 else 0).histogram()[255]
+    assert bad <= 40, bad

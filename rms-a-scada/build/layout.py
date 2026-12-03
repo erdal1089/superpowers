@@ -45,18 +45,23 @@ class Station:
 
 
 # x positions along the gas train
-X_IN0, X_201, X_PT_IN, X_TT_IN, X_H1 = -6.0, -1.5, 1.5, 3.0, 6.0
+X_IN0, X_201, X_PT_IN, X_TT_IN, X_H1 = -6.0, -2.5, 0.0, 3.0, 6.0
 X_30A, X_FLT, X_PDT, X_30B, X_H2 = 9.0, 16.0, 19.1, 22.5, 26.0
-X_504A, X_USM, X_PT_USM, X_TT_USM, X_504B, X_511, X_H3 = 29.0, 37.0, 42.2, 43.6, 47.6, 38.5, 51.0
-X_50A, X_FT, X_PT_FT, X_TT_FT, X_50B, X_H4 = 54.0, 61.0, 65.6, 67.0, 71.0, 74.0
-X_60A, X_EX, X_60R, X_PT_R, X_60B, X_H5 = 77.5, 83.0, 89.5, 93.4, 97.0, 100.0
-X_PSV, X_SW, X_211, X_PT_OUT, X_TT_OUT, X_OUT1 = 103.5, 106.0, 110.0, 113.5, 115.0, 118.0
-X_COLD_RISER, X_HOT_RISER = 80.9, 85.3
+X_504A, X_USM, X_PT_USM, X_TT_USM, X_504B, X_511, X_H3 = 29.0, 37.0, 42.3, 45.3, 50.0, 39.5, 53.0
+X_50A, X_FT, X_PT_FT, X_TT_FT, X_50B, X_H4 = 56.5, 64.0, 69.0, 72.0, 76.0, 79.0
+X_60A, X_EX, X_60R, X_PT_R, X_60B, X_H5 = 82.5, 88.5, 95.0, 99.6, 103.5, 106.5
+X_PSV, X_SW, X_211, X_PT_OUT, X_TT_OUT, X_OUT1 = 111.0, 112.5, 116.5, 120.6, 123.3, 124.0
+X_COLD_RISER, X_HOT_RISER = 86.4, 91.2
+MAIN_SKID_X1, FRONT_SKID_X1 = 124.0, 101.0
+X_FUEL_SPLIT, X_SS, X_FREG, X_FJOIN, X_710, X_FM, X_PT_F, X_TT_F = 100.0, 96.0, 89.2, 86.0, 82.0, 76.5, 72.0, 69.0
+X_BYP1, X_700, X_BYP0, X_FUEL_DOWN = 84.0, 75.0, 66.0, 58.0
+W_MAX, H_MAX = 1740, 900
 
 LINE_Y0, LINE_DY = 6.0, 12.0
-HEATER_DX, HEATER_X0, HEATER_Y = 15.0, 8.0, 52.0
-Y_HOT_HDR, Y_COLD_HDR = 37.0, 38.6
-Y_FUEL, Y_FUEL_A, Y_FUEL_B, Y_FUEL_BYP, Y_FUEL_HDR = 46.0, 43.0, 49.5, 52.5, 60.0
+HEATER_DX, HEATER_X0 = 15.0, 8.0
+# front-skid rows, as offsets from the front skid's back edge (FRONT0 = bypass line + 4)
+D_HOT_HDR, D_COLD_HDR, D_PUMP, D_PUMP_OUT, D_HEATER = -1.0, 0.6, 1.6, 4.5, 14.0
+D_FUEL, D_FUEL_A, D_FUEL_B, D_FUEL_BYP, D_FUEL_HDR, D_FRONT_DEPTH = 8.0, 5.0, 11.5, 14.5, 22.0, 24.0
 
 
 def _lines(n):
@@ -73,7 +78,11 @@ def station(n_filters=3, n_meter_lines=3, n_reg_lines=3, n_heaters=3) -> Station
     y_mid = LINE_Y0 + LINE_DY * (max(n_filters, n_meter_lines, n_reg_lines) - 1) / 2
     y_byp = y_hi + 4.0
 
-    st.skids = [(-4.0, 2.0, 108.0, y_byp + 2.0), (-6.0, 38.0, 100.0, 62.0)]
+    f0 = y_byp + 4.0
+    Y_HOT_HDR, Y_COLD_HDR, HEATER_Y = f0 + D_HOT_HDR, f0 + D_COLD_HDR, f0 + D_HEATER
+    Y_FUEL, Y_FUEL_A, Y_FUEL_B = f0 + D_FUEL, f0 + D_FUEL_A, f0 + D_FUEL_B
+    Y_FUEL_BYP, Y_FUEL_HDR = f0 + D_FUEL_BYP, f0 + D_FUEL_HDR
+    st.skids = [(-6.5, 2.0, MAIN_SKID_X1, y_byp + 2.0), (-6.0, f0, FRONT_SKID_X1, f0 + D_FRONT_DEPTH)]
 
     # ---- inlet ----
     Pp(Pipe(((X_IN0, y_mid, PZ), (X_H1, y_mid, PZ)), 12))
@@ -138,18 +147,19 @@ def station(n_filters=3, n_meter_lines=3, n_reg_lines=3, n_heaters=3) -> Station
     Sx(Static("tt", X_TT_OUT, y_mid, PZ))
 
     # ---- fuel gas line (taken from the outlet header, flows -x) ----
-    Pp(Pipe(((X_H5, Y_FUEL, PZ), (97.0, Y_FUEL, PZ)), 7, "fuel"))
+    Pp(Pipe(((X_H5, Y_FUEL, PZ), (X_FUEL_SPLIT, Y_FUEL, PZ)), 7, "fuel"))
     for yb, tag in ((Y_FUEL_A, "761B-SS"), (Y_FUEL_B, "762B-SS")):
-        Pp(Pipe(((97.0, Y_FUEL, PZ), (97.0, yb, PZ), (87.0, yb, PZ), (87.0, Y_FUEL, PZ)), 7, "fuel"))
-        I(Instance(tag, "slam_shut", 92.0, yb, PZ, "x"))
-    Pp(Pipe(((87.0, Y_FUEL, PZ), (58.0, Y_FUEL, PZ), (58.0, Y_FUEL_HDR, PZ),
+        Pp(Pipe(((X_FUEL_SPLIT, Y_FUEL, PZ), (X_FUEL_SPLIT, yb, PZ), (X_FJOIN, yb, PZ), (X_FJOIN, Y_FUEL, PZ)), 7, "fuel"))
+        I(Instance(tag, "slam_shut", X_SS, yb, PZ, "x"))
+        Sx(Static("regulator", X_FREG, yb, PZ))
+    Pp(Pipe(((X_FJOIN, Y_FUEL, PZ), (X_FUEL_DOWN, Y_FUEL, PZ), (X_FUEL_DOWN, Y_FUEL_HDR, PZ),
              (HEATER_X0 - 3.0, Y_FUEL_HDR, PZ)), 7, "fuel"))
-    I(Instance("710", "valve_manual", 82.5, Y_FUEL, PZ, "x"))
-    Sx(Static("fuel_meter", 77.0, Y_FUEL, PZ))
-    Sx(Static("pt", 72.5, Y_FUEL, PZ))
-    Sx(Static("tt", 71.0, Y_FUEL, PZ))
-    Pp(Pipe(((85.0, Y_FUEL, PZ), (85.0, Y_FUEL_BYP, PZ), (68.5, Y_FUEL_BYP, PZ), (68.5, Y_FUEL, PZ)), 7, "fuel"))
-    I(Instance("700", "valve_manual", 77.0, Y_FUEL_BYP, PZ, "x"))
+    I(Instance("710", "valve_manual", X_710, Y_FUEL, PZ, "x"))
+    Sx(Static("fuel_meter", X_FM, Y_FUEL, PZ))
+    Sx(Static("pt", X_PT_F, Y_FUEL, PZ))
+    Sx(Static("tt", X_TT_F, Y_FUEL, PZ))
+    Pp(Pipe(((X_BYP1, Y_FUEL, PZ), (X_BYP1, Y_FUEL_BYP, PZ), (X_BYP0, Y_FUEL_BYP, PZ), (X_BYP0, Y_FUEL, PZ)), 7, "fuel"))
+    I(Instance("700", "valve_manual", X_700, Y_FUEL_BYP, PZ, "x"))
 
     # ---- boilers, pumps, water headers ----
     x_hs = [HEATER_X0 + HEATER_DX * i for i in range(n_heaters)]
@@ -158,11 +168,25 @@ def station(n_filters=3, n_meter_lines=3, n_reg_lines=3, n_heaters=3) -> Station
     for i, xh in enumerate(x_hs, 1):
         xp = xh - 12.0
         I(Instance(f"Kazan-{i}", "heater", xh, HEATER_Y, 0.8, "y"))
-        I(Instance(f"Pompa-{i}", "pump", xp, 39.6, WZ_COLD, "y"))
-        Sx(Static("fan", xh + 2.6, HEATER_Y + 5.6, 0.0, "y"))
-        Pp(Pipe(((xp, Y_COLD_HDR, WZ_COLD), (xp, 42.5, WZ_COLD), (xh - 1.5, 42.5, WZ_COLD),
+        I(Instance(f"Pompa-{i}", "pump", xp, f0 + D_PUMP, WZ_COLD, "y"))
+        Pp(Pipe(((xp, Y_COLD_HDR, WZ_COLD), (xp, f0 + D_PUMP_OUT, WZ_COLD), (xh - 1.5, f0 + D_PUMP_OUT, WZ_COLD),
                  (xh - 1.5, HEATER_Y - 3.6, WZ_COLD), (xh - 1.5, HEATER_Y - 3.6, 2.6)), 6, "cold"))
         Pp(Pipe(((xh, HEATER_Y - 1.5, 4.4), (xh, HEATER_Y - 4.6, 4.4), (xh, HEATER_Y - 4.6, WZ_HOT),
                  (xh, Y_HOT_HDR, WZ_HOT)), 6, "hot"))
         Pp(Pipe(((xh, Y_FUEL_HDR, PZ), (xh, HEATER_Y + 4.9, PZ)), 5, "fuel"))
     return st
+
+
+def check(st: Station) -> None:
+    """Raise ValueError when sprites overlap or leave the 1740x900 mimic (e.g. too many lines)."""
+    import sprites
+    rows = sprites.placement_rows(st)
+    problems = []
+    for i, a in enumerate(rows):
+        if a["x"] < 0 or a["y"] < 0 or a["x"] + a["w"] > W_MAX or a["y"] + a["h"] > H_MAX:
+            problems.append(f"{a['tag']} mimik alanı dışında")
+        for b in rows[i + 1:]:
+            if a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]:
+                problems.append(f"{a['tag']} ile {b['tag']} üst üste")
+    if problems:
+        raise ValueError("Bu hat sayılarıyla yerleşim 1740x900 alana sığmıyor: " + "; ".join(problems[:8]))

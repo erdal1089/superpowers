@@ -18,6 +18,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=str(Path(__file__).resolve().parents[1] / "out"))
     out = Path(ap.parse_args(argv).out)
     st = layout.station()
+    layout.check(st)
     render.svg_to_png({"background": scene.background_svg(st)}, out, 1)
     render.svg_to_png({"background": scene.background_svg(st)}, out, 2)
     syms = sprites.symbol_svgs(st)
