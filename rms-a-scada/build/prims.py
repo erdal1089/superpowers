@@ -102,7 +102,8 @@ def hcyl(a: float, b: float, fixed: float, z: float, r: float, axis: str, fill_i
     w = 2 * R_MAJ * r * S
     s = end_ellipse(A[0], A[1], r, axis, tone[0])
     s += tube(A, B, w, tone)
-    s += end_ellipse(B[0], B[1], r, axis, tone[1], tone[0], 1)
+    cap = tone[1] if fill_id == "steel" else f"url(#g-state-{fill_id})"
+    s += end_ellipse(B[0], B[1], r, axis, cap, tone[0], 1)
     return s
 
 

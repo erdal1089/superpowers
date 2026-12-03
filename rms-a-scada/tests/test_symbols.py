@@ -1,0 +1,84 @@
+import re
+import xml.dom.minidom as md
+
+import style
+import symbols
+
+EXPECTED = {
+    "valve_actuated": style.STATES,
+    "valve_manual": style.STATES,
+    "regulator": ("open", "closed", "unknown"),
+    "slam_shut": ("open", "closed", "unknown"),
+    "psv": ("open", "closed", "unknown"),
+    "pressure_switch": ("open", "closed", "unknown"),
+    "heater": ("open", "closed", "fault", "unknown"),
+    "pump": ("open", "closed", "fault", "unknown"),
+    "turbine_meter": ("open", "fault", "unknown"),
+    "usm": ("open", "fault", "unknown"),
+}
+
+
+def each():
+    for sym, states in symbols.SYMBOLS.items():
+        for axis in ("x", "y"):
+            for st in states:
+                yield sym, axis, st
+
+
+def test_registry():
+    assert symbols.SYMBOLS == EXPECTED
+
+
+def test_state_color_used():
+    for sym, axis, st in each():
+        assert f"g-state-{st}" in symbols.draw(sym, st, axis), (sym, axis, st)
+    for sym in symbols.SYMBOLS:
+        assert "g-state-" not in symbols.draw(sym, None, "x"), sym
+
+
+def test_actuator_follows_state():
+    # user decision: actuated valve's actuator takes the state colour, not fixed blue
+    for st in style.STATES:
+        assert style.ACTUATOR.lower() not in symbols.draw("valve_actuated", st).lower()
+
+
+def test_regulator_diaphragm_blue():
+    for st in EXPECTED["regulator"]:
+        assert "g-act" in symbols.draw("regulator", st)
+
+
+def test_badge_only_fault():
+    for sym, axis, st in each():
+        has = 'data-part="badge"' in symbols.draw(sym, st, axis)
+        assert has == (st == "fault"), (sym, axis, st)
+
+
+def test_badge_inside_box():
+    for sym, axis, st in each():
+        if st != "fault":
+            continue
+        s = symbols.draw(sym, st, axis)
+        m = re.search(r'data-part="badge"><circle cx="([-\d.]+)" cy="([-\d.]+)"', s)
+        cx, cy = float(m.group(1)), float(m.group(2))
+        l, t, w, h = symbols.local_box(sym, axis)
+        assert l <= cx - 7 and cx + 7 <= l + w and t <= cy - 7 and cy + 7 <= t + h, (sym, axis)
+
+
+def test_box_stable():
+    for sym in symbols.SYMBOLS:
+        for axis in ("x", "y"):
+            b = symbols.local_box(sym, axis)
+            assert b == symbols.local_box(sym, axis)
+            assert all(isinstance(v, int) for v in b) and b[2] > 0 and b[3] > 0
+
+
+def test_no_text_and_wellformed():
+    for sym, axis, st in list(each()) + [(s, "x", None) for s in symbols.SYMBOLS]:
+        s = symbols.draw(sym, st, axis)
+        assert "<text" not in s
+        md.parseString(f'<svg xmlns="http://www.w3.org/2000/svg">{style.defs()}{s}</svg>')
+
+
+def test_y_axis_differs():
+    for sym in symbols.SYMBOLS:
+        assert symbols.draw(sym, "open", "y") != symbols.draw(sym, "open", "x"), sym

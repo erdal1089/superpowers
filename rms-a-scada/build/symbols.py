@@ -1,0 +1,266 @@
+"""Stateful isometric symbols. draw() returns SVG in LOCAL px coordinates:
+(0, 0) is the screen position of the instance anchor (pipe centreline / floor centre)."""
+
+from iso import P, S
+from prims import (R_MAJ, R_MIN, badge, box, end_ellipse, f, flange, hcyl, poly, shadow, tube, vcyl, TONES)
+from style import COLOR, STATES, STEEL as T, mix
+
+SYMBOLS = {
+    "valve_actuated": STATES,
+    "valve_manual": STATES,
+    "regulator": ("open", "closed", "unknown"),
+    "slam_shut": ("open", "closed", "unknown"),
+    "psv": ("open", "closed", "unknown"),
+    "pressure_switch": ("open", "closed", "unknown"),
+    "heater": ("open", "closed", "fault", "unknown"),
+    "pump": ("open", "closed", "fault", "unknown"),
+    "turbine_meter": ("open", "fault", "unknown"),
+    "usm": ("open", "fault", "unknown"),
+}
+
+# (left, top, width, height) in local px; covers every state and the fault badge.
+# Measured from rendered bounding boxes (see tests/test_render.py edge check).
+_BOX = {
+    ("valve_actuated", "x"): (-21, -40, 50, 59),
+    ("valve_actuated", "y"): (-21, -40, 50, 59),
+    ("valve_manual", "x"): (-21, -27, 50, 46),
+    ("valve_manual", "y"): (-21, -27, 50, 46),
+    ("regulator", "x"): (-22, -39, 55, 58),
+    ("regulator", "y"): (-25, -39, 55, 58),
+    ("slam_shut", "x"): (-21, -38, 50, 57),
+    ("slam_shut", "y"): (-21, -38, 50, 57),
+    ("psv", "x"): (-22, -44, 40, 49),
+    ("psv", "y"): (-10, -44, 40, 49),
+    ("pressure_switch", "x"): (-13, -37, 34, 39),
+    ("pressure_switch", "y"): (-13, -37, 34, 39),
+    ("heater", "x"): (-55, -97, 118, 127),
+    ("heater", "y"): (-55, -97, 118, 127),
+    ("pump", "x"): (-18, -43, 44, 59),
+    ("pump", "y"): (-18, -43, 44, 59),
+    ("turbine_meter", "x"): (-25, -36, 58, 58),
+    ("turbine_meter", "y"): (-25, -36, 58, 58),
+    ("usm", "x"): (-29, -37, 66, 61),
+    ("usm", "y"): (-29, -37, 66, 61),
+}
+
+
+def W(u, v, z, axis):
+    """Along-axis u, cross-axis v -> world (x, y, z)."""
+    return (u, v, z) if axis == "x" else (v, u, z)
+
+
+def _fill(state):
+    return f"g-state-{state}" if state else "g-steel-h"
+
+
+def _tone(state):
+    if not state:
+        return TONES["steel"]
+    c = COLOR[state]
+    return (mix(c, "#000000", 0.4), c, mix(c, "#ffffff", 0.5))
+
+
+def _body_cyl(state, a, b, r, axis, z=0.0):
+    return hcyl(a, b, 0.0, z, r, axis, state or "steel")
+
+
+def _ball(state, r_units, z=0.0, axis="x"):
+    X, Y = P(*W(0, 0, z, axis))
+    return f'<circle cx="{f(X)}" cy="{f(Y)}" r="{f(r_units * S * 1.15)}" fill="url(#{_fill(state)})" stroke="{T["edge"]}" stroke-width="1"/>'
+
+
+def _flanges(axis, u=1.0, r=0.72):
+    return flange(*W(-u, 0, 0, axis), axis, r) + flange(*W(u, 0, 0, axis), axis, r)
+
+
+def _stubs(axis, u=1.25):
+    a, b = P(*W(-u, 0, 0, axis)), P(*W(u, 0, 0, axis))
+    return tube(a, b, 9, TONES["gas"])
+
+
+# ---------------- symbol drawings (world origin = anchor) ----------------
+
+def _valve_body(state, axis):
+    s = _stubs(axis) + _flanges(axis)
+    s += _body_cyl(state, -0.75, 0.75, 0.48, axis)
+    s += _ball(state, 0.68, 0.05, axis)
+    return s
+
+
+def _valve_manual(state, axis):
+    s = _valve_body(state, axis)
+    s += vcyl(0, 0, 0.6, 0.55, 0.14, dome=False)
+    ang = {"open": 0.0, "transit": 0.5, "closed": 1.0}.get(state or "open", 0.0)
+    # lever: along axis when open, across when closed
+    du, dv = 1.6 * (1 - ang), 1.6 * ang
+    a = P(*W(0, 0, 1.2, axis))
+    b = P(*W(du, dv, 1.2, axis))
+    s += f'<path d="M{f(a[0])},{f(a[1])} L{f(b[0])},{f(b[1])}" stroke="{T["s3"]}" stroke-width="4" stroke-linecap="round"/>'
+    s += f'<path d="M{f(a[0])},{f(a[1])} L{f(b[0])},{f(b[1])}" stroke="{T["s2"]}" stroke-width="2" stroke-linecap="round" transform="translate(0,-1)"/>'
+    return s
+
+
+def _valve_actuated(state, axis):
+    s = _valve_body(state, axis)
+    s += vcyl(0, 0, 0.6, 0.6, 0.22, dome=False)
+    # rack-and-pinion actuator housing, lying across the pipe, in state colour
+    c = COLOR[state] if state else None
+    top = mix(c, "#ffffff", 0.35) if c else T["s1"]
+    left = mix(c, "#000000", 0.3) if c else T["s3"]
+    right = c if c else T["s2"]
+    x0, y0, _ = W(-0.55, -1.15, 0, axis)
+    x1, y1, _ = W(0.55, 1.15, 0, axis)
+    s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), 1.2, 2.1, top, left, right, T["edge"])
+    # position indicator dome
+    X, Y = P(0, 0, 2.1)
+    s += f'<ellipse cx="{f(X)}" cy="{f(Y)}" rx="{f(0.42 * R_MAJ * S)}" ry="{f(0.42 * R_MIN * S)}" fill="{T["s3"]}"/>'
+    s += f'<path d="M{f(X - 0.42 * R_MAJ * S)},{f(Y)} A{f(0.42 * R_MAJ * S)},{f(0.3 * S)} 0 0 1 {f(X + 0.42 * R_MAJ * S)},{f(Y)} Z" fill="{T["s1"]}"/>'
+    return s
+
+
+def _regulator(state, axis):
+    s = _stubs(axis, 1.35) + _flanges(axis, 1.1)
+    s += _body_cyl(state, -0.85, 0.85, 0.5, axis)
+    s += _ball(state, 0.8, 0.1, axis)
+    s += vcyl(0, 0, 0.8, 0.7, 0.2, dome=False)
+    # diaphragm case (blue, fixed)
+    X, Y1 = P(0, 0, 1.5)
+    _, Y2 = P(0, 0, 1.95)
+    rx, ry = 1.25 * R_MAJ * S, 1.25 * R_MIN * S
+    s += f'<path d="M{f(X - rx)},{f(Y2)} L{f(X - rx)},{f(Y1)} A{f(rx)},{f(ry)} 0 0 0 {f(X + rx)},{f(Y1)} L{f(X + rx)},{f(Y2)} Z" fill="url(#g-act)"/>'
+    s += end_ellipse(X, Y2, 1.25, "z", "url(#g-act)", "#253888", 1)
+    s += f'<path d="M{f(X - rx * 0.8)},{f(Y2)} A{f(rx * 0.8)},{f(rx * 0.4)} 0 0 1 {f(X + rx * 0.8)},{f(Y2)} Z" fill="url(#g-act)" stroke="#253888" stroke-width="0.8"/>'
+    # pilot on the side with sensing line
+    px, py, _ = W(0.9, -1.0, 0, axis)
+    s += box(px - 0.3, py - 0.3, px + 0.3, py + 0.3, 1.0, 1.8, "#7f95ec", "#2a409e", "#3b5bdb")
+    a, b = P(px, py, 1.4), P(*W(1.2, 0, 0.3, axis))
+    s += f'<path d="M{f(a[0])},{f(a[1])} L{f(b[0])},{f(b[1])}" stroke="{T["s1"]}" stroke-width="1.4" fill="none"/>'
+    return s
+
+
+def _slam_shut(state, axis):
+    s = _stubs(axis, 1.25) + _flanges(axis, 1.0)
+    s += _body_cyl(state, -0.8, 0.8, 0.5, axis)
+    s += _ball(state, 0.72, 0.05, axis)
+    s += vcyl(0, 0, 0.7, 0.5, 0.18, dome=False)
+    s += box(-0.55, -0.55, 0.55, 0.55, 1.2, 2.2, "#7f95ec", "#2a409e", "#3b5bdb", "#253888")
+    a, b = P(*W(0.55, 0, 2.0, axis)), P(*W(1.3, 0, 2.5, axis))
+    s += f'<path d="M{f(a[0])},{f(a[1])} L{f(b[0])},{f(b[1])}" stroke="{T["s2"]}" stroke-width="3" stroke-linecap="round"/>'
+    return s
+
+
+def _psv(state, axis):
+    """Spring safety valve standing on the pipe, outlet stub across the pipe."""
+    s = vcyl(0, 0, 0.35, 0.5, 0.3, dome=False)
+    s += end_ellipse(*P(0, 0, 0.85), 0.5, "z", T["s2"], T["s3"], 1)
+    # outlet stub
+    a, b = P(*W(0, 0.2, 1.3, axis)), P(*W(0, 1.5, 1.3, axis))
+    s += tube(a, b, 8, TONES["gas"])
+    s += end_ellipse(b[0], b[1], 0.45, "y" if axis == "x" else "x", T["s2"], T["s3"], 1)
+    # body in state colour
+    s += vcyl(0, 0, 0.85, 0.95, 0.5, fill_id=f"g-state-{state}-v" if state else "g-steel-v", dome=False)
+    # spring bonnet + cap
+    s += vcyl(0, 0, 1.8, 1.1, 0.3, dome=False)
+    s += vcyl(0, 0, 2.9, 0.3, 0.2, dome=True)
+    return s
+
+
+def _pressure_switch(state, axis):
+    s = vcyl(0, 0, 0.35, 0.8, 0.14, dome=False)
+    s += box(-0.5, -0.5, 0.5, 0.5, 1.15, 2.05, T["s1"], T["s3"], T["s2"], T["edge"])
+    a, b = P(*W(0, 0.5, 1.5, axis)), P(*W(0, 1.05, 1.5, axis))
+    s += tube(a, b, 4.5, TONES["steel"])
+    # signal lamp dome on top, state colour
+    X, Y = P(0, 0, 2.05)
+    rx = 0.4 * R_MAJ * S
+    s += f'<ellipse cx="{f(X)}" cy="{f(Y)}" rx="{f(rx)}" ry="{f(0.4 * R_MIN * S)}" fill="{T["s3"]}"/>'
+    s += f'<path d="M{f(X - rx)},{f(Y)} A{f(rx)},{f(rx * 1.05)} 0 0 1 {f(X + rx)},{f(Y)} Z" fill="url(#{_fill(state) if state else "g-steel-h"})" stroke="{T["edge"]}" stroke-width="0.8"/>'
+    return s
+
+
+def _heater(state, axis):
+    """Fire-tube boiler on saddles: coloured shell, steel burner box at +u, stack at -u."""
+    z = 2.6
+    s = shadow(0, 0, 2.2, 0)
+    for u in (-2.6, 2.6):
+        x0, y0, _ = W(u - 0.4, -1.4, 0, axis)
+        x1, y1, _ = W(u + 0.4, 1.4, 0, axis)
+        s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), 0, 1.2, T["s2"], T["s3"], T["s0"])
+    s += _body_cyl(state, -3.6, 3.6, 1.85, axis, z)
+    # burner housing at +u end (steel) with flame window
+    x0, y0, _ = W(3.6, -1.1, 0, axis)
+    x1, y1, _ = W(4.9, 1.1, 0, axis)
+    s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), 1.4, 3.9, T["s1"], T["s3"], T["s2"], T["edge"])
+    wx, wy = P(*W(4.9, 0, 2.6, axis)) if axis == "x" else P(*W(4.9, 1.1, 2.6, axis))
+    s += f'<circle cx="{f(wx)}" cy="{f(wy)}" r="3.2" fill="{T["lcd"]}" stroke="{T["s3"]}" stroke-width="1"/>'
+    # stack
+    s += vcyl(*W(-2.6, 0, 0, axis)[:2], z + 1.6, 3.2, 0.42, dome=False)
+    return s
+
+
+def _pump(state, axis):
+    """In-line circulation pump: coloured casing on the pipe, steel motor above."""
+    s = _stubs(axis, 1.1) + _flanges(axis, 0.85, 0.6)
+    s += _body_cyl(state, -0.6, 0.6, 0.55, axis)
+    s += vcyl(0, 0, 0.0, 1.05, 0.72, fill_id=f"g-state-{state}-v" if state else "g-steel-v", dome=False)
+    s += vcyl(0, 0, 1.05, 0.25, 0.5, dome=False)
+    s += vcyl(0, 0, 1.3, 1.5, 0.62, dome=False)
+    X, Yt = P(0, 0, 2.8)
+    s += end_ellipse(X, Yt, 0.62, "z", T["s1"], T["s3"], 1)
+    for k in range(-2, 3):
+        s += f'<line x1="{f(X - 0.62 * R_MAJ * S + 2)}" y1="{f(Yt + 4 + k * 2.4 + 6)}" x2="{f(X + 0.62 * R_MAJ * S - 2)}" y2="{f(Yt + 4 + k * 2.4 + 6)}" stroke="{T["s3"]}" stroke-width="0.6" opacity="0.6"/>'
+    return s
+
+
+def _index_head(z0, axis):
+    s = vcyl(0, 0, 0.6, z0 - 0.6, 0.22, dome=False)
+    s += box(-0.55, -0.55, 0.55, 0.55, z0, z0 + 1.0, T["s1"], T["s3"], T["s2"], T["edge"])
+    face = [P(0.55, -0.4, z0 + 0.85), P(0.55, 0.4, z0 + 0.85), P(0.55, 0.4, z0 + 0.2), P(0.55, -0.4, z0 + 0.2)]
+    s += poly(face, T["lcd"])
+    return s
+
+
+def _turbine_meter(state, axis):
+    s = _stubs(axis, 1.7) + _flanges(axis, 1.35, 0.85)
+    s += _body_cyl(state, -1.25, 1.25, 0.72, axis)
+    s += _index_head(1.0, axis)
+    return s
+
+
+def _usm(state, axis):
+    s = _stubs(axis, 2.2) + _flanges(axis, 1.85, 0.85)
+    s += _body_cyl(state, -1.75, 1.75, 0.7, axis)
+    for u in (-0.9, 0.9):
+        for v in (-0.62, 0.62):
+            a = P(*W(u, v, 0.35, axis))
+            b = P(*W(u + (0.25 if u > 0 else -0.25), v * 1.5, 0.55, axis))
+            s += tube(a, b, 4.5, TONES["steel"], "round")
+    s += _index_head(1.05, axis)
+    return s
+
+
+_DRAW = {
+    "valve_actuated": _valve_actuated, "valve_manual": _valve_manual, "regulator": _regulator,
+    "slam_shut": _slam_shut, "psv": _psv, "pressure_switch": _pressure_switch, "heater": _heater,
+    "pump": _pump, "turbine_meter": _turbine_meter, "usm": _usm,
+}
+
+
+def _raw(sym, state, axis):
+    """World-origin drawing in absolute screen px (before translation to local)."""
+    return _DRAW[sym](state, axis)
+
+
+def local_box(sym: str, axis: str) -> tuple[int, int, int, int]:
+    return _BOX[(sym, axis)]
+
+
+def draw(sym: str, state: str | None, axis: str = "x") -> str:
+    if state is not None and state not in SYMBOLS[sym]:
+        raise ValueError(f"{sym} has no state {state}")
+    ox, oy = P(0, 0, 0)
+    s = f'<g transform="translate({f(-ox)},{f(-oy)})">{_raw(sym, state, axis)}</g>'
+    if state == "fault":
+        l, t, w, h = local_box(sym, axis)
+        s += badge(l + w - 8, t + 8)
+    return s
