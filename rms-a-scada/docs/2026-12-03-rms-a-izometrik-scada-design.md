@@ -41,7 +41,7 @@ Seçilen tarz **"B · İzometrik 3D, sade renk"**: koyu zemin, çelik tonlarınd
   - gri `#ADB5BD` ekipman var ama sinyal yok
   - aktüatör, diyafram, pilot gövdesi durumdan bağımsız sabit mavi `#3B5BDB`
 - Dosya adı kuralı eski paketle aynı: `<sembol>__<durum>.png`, durumlar `open, transit, closed, fault, unknown` (ekipmanın kullandığı alt küme).
-- Ekran çözünürlüğü: **1920×1080** varsayıldı (bkz. §9).
+- Mimik alanı: **1740×900 piksel** (solda menü, altta alarm banner'ı; bunlar mimiğin dışında).
 - Sıfır harici servis: Python betiği + Chromium (Playwright) ile SVG→PNG.
 
 ## 4. Yaklaşımlar
@@ -82,7 +82,7 @@ Boru hattında hat sayıları (filtre 3, ölçüm 3, regülasyon 3, kazan 3, pom
 | `pump` | Pompa 1–3 | open (Running), closed (duruyor), fault (Fail / frekans konv. fail / timeout), unknown |
 | `turbine_meter` | 3 ölçüm hattı | open (normal), fault (FC haberleşme / HW fail), unknown |
 | `usm` | USM | open, fault, unknown |
-| `pressure_switch` | PAH-211, PAHH-211A, PAHH-211B | open (normal, yeşil), closed (alarm, kırmızı), unknown — PSV ile aynı mantık (bkz. §9) |
+| `pressure_switch` | PAH-211, PAHH-211A, PAHH-211B | open (normal, yeşil), closed (alarm, kırmızı), unknown — güvenlik ekipmanı olduğu için PSV ile aynı mantık |
 | Sabit gri (arka plana gömülü, ayrı dosya yok) | Filtreler 301–303, tüm PT/TT/PDT transmitterler, eşanjörler, kazan fanları, yakıt sayacı gövdesi, borular, kaideler | — |
 
 Notlar:
@@ -97,7 +97,7 @@ rms-a-scada/
   docs/                         bu doküman
   build/                        betikler (projeksiyon, çizim, PNG, yerleşim)
   out/
-    background.png              1920×1080 arka plan (1x) + background@2x.png
+    background.png              1740×900 arka plan (1x) + background@2x.png
     symbols/<sembol>__<durum>.png   (1x ve @2x)
     placement.csv               tag; sembol; durum dosyaları; x; y; w; h
     preview.html                arka plan + tüm sembollerin yerinde, durum değiştirilebilir önizleme
@@ -114,9 +114,12 @@ rms-a-scada/
 - PNG ölçek ve kırpma payları; çapa noktası sembolün sol üst köşesi.
 - Önizleme sayfasının biçimi.
 
-## 9. Açık sorular (kullanıcıya)
+## 9. Kullanıcının kararları ve yapanın varsayımları
 
-1. Ekran çözünürlüğü ve mimiğin kapladığı alan (tam 1920×1080 mı, Reliance menü/çerçeve sonrası kalan alan mı)?
-2. Basınç anahtarları (PAH/PAHH) PSV gibi yeşil/kırmızı mı, yoksa alarm mor mu?
+Kullanıcının kararları: mimik 1740×900; basınç anahtarları normalde yeşil, alarmda kırmızı; PSV normalde yeşil, anormalde kırmızı; filtre ve transmitterler gri; arka planda yazı yok.
 
-Varsayılanlar (değişebilir): adres listesindeki tag numaraları (505A/B, 761A/762A/761B/762B, PAH-211) eski ekrandakilerin yerine kullanılır.
+Yapanın varsayımları (kullanıcı düzeltebilir):
+- Tag numaraları adres listesine göre: USM vanaları 505A/505B, yakıt slam-shut'ları 761A/762A/761B/762B, basınç anahtarı PAH-211 (eski ekranda 504A/B, 761B-SS/762B-SS, PAH 608 yazıyordu).
+- Kazan çıkışlarına birer TT (adres listesindeki HEATER TEMPERATURE 1–3) çizilir.
+- Durum çizilen sembolde renk, ekipmanın gövdesine verilir (vana gövdesi/küresi, pompa gövdesi, kazan gövdesi); borular ve kaideler hep çelik.
+- Animasyon kareleri (dönen türbin, pompa) bu işin kapsamında değil.
