@@ -12,7 +12,7 @@ def skid(x0, y0, x1, y1) -> str:
     xx = x0 + 6
     while xx < x1 - 1:
         a, b = P(xx, y0, 0.8), P(xx, y1, 0.8)
-        s += f'<line x1="{f(a[0])}" y1="{f(a[1])}" x2="{f(b[0])}" y2="{f(b[1])}" stroke="{T["beam"]}" stroke-width="1"/>'
+        s += f'<line x1="{f(a[0])}" y1="{f(a[1])}" x2="{f(b[0])}" y2="{f(b[1])}" stroke="{T["beam"]}" stroke-width="1" opacity="0.45"/>'
         xx += 6
     return s
 
@@ -136,4 +136,11 @@ def fuel_meter(x, y, axis="x") -> str:
     s += box(x - 0.6, y - 0.6, x + 0.6, y + 0.6, PIPE_Z + 0.6, PIPE_Z + 1.6, T["s1"], T["s3"], T["s2"])
     face = [P(x + 0.6, y - 0.4, PIPE_Z + 1.4), P(x + 0.6, y + 0.4, PIPE_Z + 1.4), P(x + 0.6, y + 0.4, PIPE_Z + 0.8), P(x + 0.6, y - 0.4, PIPE_Z + 0.8)]
     s += poly(face, T["lcd"])
+    return s
+
+
+def support(x, y, z) -> str:
+    """Concrete pipe support on the ground for runs outside the shelter."""
+    s = box(x - 0.9, y - 0.9, x + 0.9, y + 0.9, 0, 0.25, "#3a3f45", "#24282d", "#2e3338")
+    s += box(x - 0.45, y - 0.45, x + 0.45, y + 0.45, 0.25, z - 0.45, "#6b7178", "#41464c", "#555b61")
     return s

@@ -15,6 +15,7 @@ EXPECTED = {
     "pump": ("open", "closed", "fault", "unknown"),
     "turbine_meter": ("open", "fault", "unknown"),
     "usm": ("open", "fault", "unknown"),
+    "fuel_meter": ("open", "fault", "unknown"),
 }
 
 

@@ -68,7 +68,7 @@ def test_covers_neutral(out, tmp_path):
 
 def test_build_outputs(out):
     rows = list(csv.DictReader((out / "placement.csv").open(encoding="utf-8"), delimiter=";"))
-    assert len(rows) == 44
+    assert len(rows) == 45
     for r in rows:
         for fn in r["files"].split("|"):
             assert (out / "symbols" / fn).exists(), fn

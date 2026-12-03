@@ -9,7 +9,8 @@ def test_origin_axes():
 
 
 def test_scene_fits():
-    for p in [(-6, 0, 0), (98, 4, 0), (-2, 64, 0), (98, 64, 0), (-2, 4, 14)]:
+    # extreme world points of the default station (inlet end, outlet end, front skid corners, filter tops)
+    for p in [(-8, 20, 3), (127.5, 20, 3), (-6, 66, 0), (101, 66, 0), (16, 6, 9), (4.5, 2, 0)]:
         X, Y = iso.P(*p)
         assert 0 <= X <= iso.W, p
         assert 0 <= Y <= iso.H, p

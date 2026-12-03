@@ -17,6 +17,7 @@ SYMBOLS = {
     "pump": ("open", "closed", "fault", "unknown"),
     "turbine_meter": ("open", "fault", "unknown"),
     "usm": ("open", "fault", "unknown"),
+    "fuel_meter": ("open", "fault", "unknown"),
 }
 
 # (left, top, width, height) in local px; covers every state and the fault badge.
@@ -36,12 +37,14 @@ _BOX = {
     ("pressure_switch", "y"): (-13, -37, 34, 39),
     ("heater", "x"): (-55, -97, 118, 135),
     ("heater", "y"): (-55, -97, 118, 135),
-    ("pump", "x"): (-18, -43, 44, 59),
-    ("pump", "y"): (-18, -43, 44, 59),
+    ("pump", "x"): (-37, -35, 64, 58),
+    ("pump", "y"): (-19, -35, 64, 58),
     ("turbine_meter", "x"): (-25, -36, 58, 58),
     ("turbine_meter", "y"): (-25, -36, 58, 58),
     ("usm", "x"): (-29, -37, 66, 61),
     ("usm", "y"): (-29, -37, 66, 61),
+    ("fuel_meter", "x"): (-22, -34, 52, 53),
+    ("fuel_meter", "y"): (-22, -34, 52, 53),
 }
 
 
@@ -206,16 +209,39 @@ def _heater(state, axis):
 
 
 def _pump(state, axis):
-    """In-line circulation pump: coloured casing on the pipe, steel motor above."""
-    s = _stubs(axis, 1.1) + _flanges(axis, 0.85, 0.6)
-    s += _body_cyl(state, -0.6, 0.6, 0.55, axis)
-    s += vcyl(0, 0, 0.0, 1.05, 0.72, fill_id=f"g-state-{state}-v" if state else "g-steel-v", dome=False)
-    s += vcyl(0, 0, 1.05, 0.25, 0.5, dome=False)
-    s += vcyl(0, 0, 1.3, 1.5, 0.62, dome=False)
-    X, Yt = P(0, 0, 2.8)
-    s += end_ellipse(X, Yt, 0.62, "z", T["s1"], T["s3"], 1)
-    for k in range(-2, 3):
-        s += f'<line x1="{f(X - 0.62 * R_MAJ * S + 2)}" y1="{f(Yt + 4 + k * 2.4 + 6)}" x2="{f(X + 0.62 * R_MAJ * S - 2)}" y2="{f(Yt + 4 + k * 2.4 + 6)}" stroke="{T["s3"]}" stroke-width="0.6" opacity="0.6"/>'
+    """End-suction circulation pump on a base frame: coloured volute, axial suction on +u,
+    discharge nozzle on top (offset -0.55 across), steel bearing frame and horizontal motor on -u."""
+    s = shadow(*W(-1.0, 0, 0, axis)[:2], 1.3, -1.1)
+    x0, y0, _ = W(-3.1, -0.85, 0, axis)
+    x1, y1, _ = W(0.9, 0.85, 0, axis)
+    s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), -1.1, -0.75, T["s2"], T["s3"], T["s0"], T["edge"])
+    for u0, u1 in ((-2.6, -1.4), (-0.5, 0.5)):
+        x0, y0, _ = W(u0, -0.45, 0, axis)
+        x1, y1, _ = W(u1, 0.45, 0, axis)
+        s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), -0.75, -0.45, T["s3"], T["s3"], T["s0"])
+    # motor with fan cowl
+    s += hcyl(-3.0, -1.15, 0.0, 0.05, 0.62, axis, "steel")
+    X, Y = P(*W(-3.0, 0, 0.05, axis))
+    s += end_ellipse(X, Y, 0.5, axis, T["s3"])
+    # bearing frame / coupling
+    s += hcyl(-1.15, -0.45, 0.0, 0.0, 0.32, axis, "steel")
+    # volute (state colour)
+    s += hcyl(-0.45, 0.35, 0.0, 0.0, 0.92, axis, state or "steel")
+    # discharge nozzle on top, slightly off-centre like a real volute
+    dx, dy, _ = W(0, -0.55, 0, axis)
+    s += vcyl(dx, dy, 0.35, 1.05, 0.28, fill_id=f"g-state-{state}-v" if state else "g-steel-v", dome=False)
+    s += end_ellipse(*P(dx, dy, 1.4), 0.42, "z", T["s2"], T["s3"], 1)
+    # axial suction nozzle + flange
+    s += hcyl(0.35, 1.2, 0.0, 0.0, 0.3, axis, "steel")
+    s += flange(*W(1.2, 0, 0, axis), axis, 0.45)
+    return s
+
+
+def _fuel_meter(state, axis):
+    """Small inline fuel-gas meter: coloured body, steel counter head with dark display."""
+    s = _stubs(axis, 1.5) + _flanges(axis, 1.1, 0.7)
+    s += _body_cyl(state, -1.0, 1.0, 0.62, axis)
+    s += _index_head(0.75, axis)
     return s
 
 
@@ -249,7 +275,7 @@ def _usm(state, axis):
 _DRAW = {
     "valve_actuated": _valve_actuated, "valve_manual": _valve_manual, "regulator": _regulator,
     "slam_shut": _slam_shut, "psv": _psv, "pressure_switch": _pressure_switch, "heater": _heater,
-    "pump": _pump, "turbine_meter": _turbine_meter, "usm": _usm,
+    "pump": _pump, "turbine_meter": _turbine_meter, "usm": _usm, "fuel_meter": _fuel_meter,
 }
 
 

@@ -56,16 +56,16 @@ Kullanıcı 1. yolu seçti. Sonuç beğenilmezse aynı yerleşim planı 2. yola 
 
 ## 5. Proses topolojisi (eski ekran + kullanıcının işaretlemeleri + adres listesi)
 
-Akış soldan sağa; izometrik sahnede istasyon ana kaide üstünde, ısıtma ve yakıt hattı ön tarafta ikinci bir kaide üstünde.
+Akış soldan sağa; izometrik sahnede istasyon ana kaide (shelter) üstünde, ısıtma ve yakıt hattı ön tarafta ikinci bir kaide üstünde. Giriş (201A, giriş PT/TT) ve çıkış (211A, çıkış PT/TT, PSV/basınç anahtarı kolu) shelter dışında, beton boru mesnetleri üstünde (2026-12-03 revizyonu).
 
 1. **Giriş**: 201A aktüatörlü küresel vana; giriş PT ve TT.
 2. **Filtreler**: 3 paralel kartuşlu filtre 301/302/303; her biri giriş (A) ve çıkış (B) kollu küresel vana; her filtrede PDT.
 3. **Kontrol ölçümü**: USM, giriş/çıkış küresel vanaları **504A/504B**, USM üzerinde PT ve TT; **511** küresel vana USM bypass'ı.
 4. **Ölçüm hatları ×3**: 50xA ve 50xB aktüatörlü vana, türbinmetre, hat PT ve TT.
 5. **Isıtma + regülasyon hatları ×3**: 60xA ve 60xB kollu küresel vana; arada dikey **eşanjör** (sıcak su gidiş kırmızı hat, dönüş mavi hat), ardından pilotlu regülatör 60xR; regülatör çıkışında PT.
-6. **Çıkış**: 211A aktüatörlü vana; çıkış PT ve TT; **PSV 608A**; basınç anahtarları **PAH 608, PAHH 211A, PAHH 211B**.
-7. **Isıtma devresi**: 3 sirkülasyon pompası (in-line), 3 kazan (brülör + fan), sıcak hat → eşanjörler → soğuk hat → pompalar.
-8. **Yakıt hattı** (çıkış tarafından alınır): 2 paralel slam-shut + regülatör kolu **761B-SS ve 762B-SS**, **710** vana, yakıt sayacı (gövde), **700** bypass vanası; yakıt hattı PT ve TT.
+6. **Çıkış**: 211A aktüatörlü vana; çıkış PT ve TT; ayrı bir emniyet kolu üzerinde sırasıyla **PSV 608A** (ilk), basınç anahtarları **PAH 608, PAHH 211A, PAHH 211B**.
+7. **Isıtma devresi**: 3 kazan (brülör + fan), kazan çıkışı → sirkülasyon pompası (salyangoz gövdeli, sıcak hatta) → sıcak hat → eşanjörler → soğuk hat → kazanlar.
+8. **Yakıt hattı** (çıkış tarafından alınır, kazanlara doğru akar): 2 paralel kol **761B-SS ve 762B-SS** (ek regülatör sembolü yok) → yakıt sayacı (durum renkli) → yakıt PT ve TT → **710** vana → kazanlar; **700** sayaç ve 710'u bypass eder.
 
 Boru hattında hat sayıları (filtre 3, ölçüm 3, regülasyon 3, kazan 3, pompa 3) betikte tek yerde parametre olur.
 
@@ -82,8 +82,9 @@ Boru hattında hat sayıları (filtre 3, ölçüm 3, regülasyon 3, kazan 3, pom
 | `pump` | Pompa 1–3 | open (Running), closed (duruyor), fault (Fail / frekans konv. fail / timeout), unknown |
 | `turbine_meter` | 3 ölçüm hattı | open (normal), fault (FC haberleşme / HW fail), unknown |
 | `usm` | USM | open, fault, unknown |
+| `fuel_meter` | Yakıt sayacı | open, fault, unknown (Fuel line counter / corrector comm fail) |
 | `pressure_switch` | PAH 608, PAHH 211A, PAHH 211B | open (normal, yeşil), closed (alarm, kırmızı), unknown — güvenlik ekipmanı olduğu için PSV ile aynı mantık |
-| Sabit gri (arka plana gömülü, ayrı dosya yok) | Filtreler 301–303, tüm PT/TT/PDT transmitterler, eşanjörler, kazan fanları, yakıt sayacı gövdesi, borular, kaideler | — |
+| Sabit gri (arka plana gömülü, ayrı dosya yok) | Filtreler 301–303, tüm PT/TT/PDT transmitterler, eşanjörler, borular, kaideler, mesnetler (kazan fanı kazan sembolünün içinde, hep gri) | — |
 
 Notlar:
 - **Filtre** tek halde gri; DP Hi göstergesini (bar) kullanıcı ekler.

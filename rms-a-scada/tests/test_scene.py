@@ -42,14 +42,15 @@ def test_rows_no_overlap():
 def test_files_column():
     rows = {r["tag"]: r for r in sprites.placement_rows(layout.station())}
     assert rows["201A"]["files"] == "|".join(f"valve_actuated__{s}.png" for s in ("open", "transit", "closed", "fault", "unknown"))
-    assert rows["Pompa-1"]["files"].startswith("pump_y__open.png")
+    assert rows["Pompa-1"]["files"].startswith("pump__open.png")
+    assert rows["PAH 608"]["files"].startswith("pressure_switch_y__open.png")
 
 
 def test_csv_roundtrip(tmp_path):
     p = tmp_path / "placement.csv"
     sprites.write_placement(sprites.placement_rows(layout.station()), p)
     rows = list(csv.DictReader(p.open(encoding="utf-8"), delimiter=";"))
-    assert len(rows) == 44
+    assert len(rows) == 45
     assert {r["tag"] for r in rows} == TAGS
 
 

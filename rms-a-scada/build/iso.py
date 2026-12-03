@@ -2,7 +2,7 @@
 
 W, H = 1740, 900          # mimic area in Reliance (px)
 S = 9.4                   # pixels per world unit
-OX, OY = 740.0, 130.0     # screen position of world origin
+OX, OY = 740.0, 100.0     # screen position of world origin
 
 _C, _H = 0.866, 0.5
 

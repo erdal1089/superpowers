@@ -14,7 +14,7 @@ _STATIC = {
     "exchanger": lambda s: statics.exchanger(s.x, s.y),
     "fan": lambda s: statics.fan(s.x, s.y, s.axis),
     "fuel_meter": lambda s: statics.fuel_meter(s.x, s.y, s.axis),
-    "regulator": lambda s: _neutral_symbol("regulator", s),
+    "support": lambda s: statics.support(s.x, s.y, s.z),
 }
 _PIPE_ORDER = {"cold": 0, "hot": 1, "fuel": 2, "gas": 2}
 
