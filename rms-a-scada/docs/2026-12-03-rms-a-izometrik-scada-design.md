@@ -60,12 +60,12 @@ Akış soldan sağa; izometrik sahnede istasyon ana kaide üstünde, ısıtma ve
 
 1. **Giriş**: 201A aktüatörlü küresel vana; giriş PT ve TT.
 2. **Filtreler**: 3 paralel kartuşlu filtre 301/302/303; her biri giriş (A) ve çıkış (B) kollu küresel vana; her filtrede PDT.
-3. **Kontrol ölçümü**: USM, giriş/çıkış küresel vanaları (adres listesinde **505A/505B**), USM üzerinde PT ve TT; **511** küresel vana USM bypass'ı.
+3. **Kontrol ölçümü**: USM, giriş/çıkış küresel vanaları **504A/504B**, USM üzerinde PT ve TT; **511** küresel vana USM bypass'ı.
 4. **Ölçüm hatları ×3**: 50xA ve 50xB aktüatörlü vana, türbinmetre, hat PT ve TT.
 5. **Isıtma + regülasyon hatları ×3**: 60xA ve 60xB kollu küresel vana; arada dikey **eşanjör** (sıcak su gidiş kırmızı hat, dönüş mavi hat), ardından pilotlu regülatör 60xR; regülatör çıkışında PT.
-6. **Çıkış**: 211A aktüatörlü vana; çıkış PT ve TT; **PSV 608A**; basınç anahtarları **PAH-211, PAHH-211A, PAHH-211B**.
+6. **Çıkış**: 211A aktüatörlü vana; çıkış PT ve TT; **PSV 608A**; basınç anahtarları **PAH 608, PAHH 211A, PAHH 211B**.
 7. **Isıtma devresi**: 3 sirkülasyon pompası (in-line), 3 kazan (brülör + fan), sıcak hat → eşanjörler → soğuk hat → pompalar.
-8. **Yakıt hattı** (çıkış tarafından alınır): 2 paralel slam-shut + regülatör kolu (adres listesinde slam-shut'lar **761A, 762A, 761B, 762B**), **710** vana, yakıt sayacı (gövde), **700** bypass vanası; yakıt hattı PT ve TT.
+8. **Yakıt hattı** (çıkış tarafından alınır): 2 paralel slam-shut + regülatör kolu **761B-SS ve 762B-SS**, **710** vana, yakıt sayacı (gövde), **700** bypass vanası; yakıt hattı PT ve TT.
 
 Boru hattında hat sayıları (filtre 3, ölçüm 3, regülasyon 3, kazan 3, pompa 3) betikte tek yerde parametre olur.
 
@@ -74,15 +74,15 @@ Boru hattında hat sayıları (filtre 3, ölçüm 3, regülasyon 3, kazan 3, pom
 | Sembol | Ekipmanlar | Durumlar ve tag mantığı |
 |---|---|---|
 | `valve_actuated` | 201A, 211A, 501A/B–503A/B | open (yalnız ZSO), closed (yalnız ZSC), transit (ikisi de yok), fault (ikisi birden veya timeout), unknown |
-| `valve_manual` | 301A/B–303A/B, 505A/B, 511, 601A/B–603A/B, 700, 710 | aynı |
+| `valve_manual` | 301A/B–303A/B, 504A/B, 511, 601A/B–603A/B, 700, 710 | aynı |
 | `regulator` | 601R–603R | open (Closed yok), closed (Closed var), unknown |
-| `slam_shut` | 761A, 762A, 761B, 762B | open, closed, unknown |
+| `slam_shut` | 761B-SS, 762B-SS | open, closed, unknown |
 | `psv` | 608A | open = **normal, yeşil**; closed dosyası = **anormal (Safety Valve Open), kırmızı**; unknown |
 | `heater` | Kazan 1–3 | open (Running), closed (duruyor), fault (Fail), unknown |
 | `pump` | Pompa 1–3 | open (Running), closed (duruyor), fault (Fail / frekans konv. fail / timeout), unknown |
 | `turbine_meter` | 3 ölçüm hattı | open (normal), fault (FC haberleşme / HW fail), unknown |
 | `usm` | USM | open, fault, unknown |
-| `pressure_switch` | PAH-211, PAHH-211A, PAHH-211B | open (normal, yeşil), closed (alarm, kırmızı), unknown — güvenlik ekipmanı olduğu için PSV ile aynı mantık |
+| `pressure_switch` | PAH 608, PAHH 211A, PAHH 211B | open (normal, yeşil), closed (alarm, kırmızı), unknown — güvenlik ekipmanı olduğu için PSV ile aynı mantık |
 | Sabit gri (arka plana gömülü, ayrı dosya yok) | Filtreler 301–303, tüm PT/TT/PDT transmitterler, eşanjörler, kazan fanları, yakıt sayacı gövdesi, borular, kaideler | — |
 
 Notlar:
@@ -118,8 +118,11 @@ rms-a-scada/
 
 Kullanıcının kararları: mimik 1740×900; basınç anahtarları normalde yeşil, alarmda kırmızı; PSV normalde yeşil, anormalde kırmızı; filtre ve transmitterler gri; arka planda yazı yok.
 
+Kullanıcının ek kararları:
+- Tag numaraları ve ekipman adları **çizimde hiç yer almaz**; yalnızca `placement.csv`'de ekipmanı tanımlamak için kullanılır.
+- Doğru tag numaraları **eski ekrandakilerdir** (504A/B, 761B-SS/762B-SS, PAH 608), adres listesindeki farklı numaralar değil.
+- Kazan sıcaklıkları eski ekranda eşanjörlerin üstündeki göstergelerdir: her eşanjörün sıcak su girişine bir TT çizilir; kazanların üstüne ayrıca TT çizilmez.
+
 Yapanın varsayımları (kullanıcı düzeltebilir):
-- Tag numaraları adres listesine göre: USM vanaları 505A/505B, yakıt slam-shut'ları 761A/762A/761B/762B, basınç anahtarı PAH-211 (eski ekranda 504A/B, 761B-SS/762B-SS, PAH 608 yazıyordu).
-- Kazan çıkışlarına birer TT (adres listesindeki HEATER TEMPERATURE 1–3) çizilir.
 - Durum çizilen sembolde renk, ekipmanın gövdesine verilir (vana gövdesi/küresi, pompa gövdesi, kazan gövdesi); borular ve kaideler hep çelik.
 - Animasyon kareleri (dönen türbin, pompa) bu işin kapsamında değil.
