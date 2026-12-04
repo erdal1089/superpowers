@@ -1,0 +1,46 @@
+tag;symbol;files;x;y;w;h
+201A;valve_actuated;valve_actuated__open.png|valve_actuated__transit.png|valve_actuated__closed.png|valve_actuated__fault.png|valve_actuated__unknown.png;536;114;50;59
+301A;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;743;115;50;46
+301B;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;853;179;50;46
+302A;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;629;181;50;46
+302B;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;739;245;50;46
+303A;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;515;247;50;46
+303B;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;625;310;50;46
+504A;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;792;275;50;46
+USM;usm;usm__open.png|usm__fault.png|usm__unknown.png;849;303;66;61
+504B;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;963;374;50;46
+511;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;731;409;50;46
+501A;valve_actuated;valve_actuated__open.png|valve_actuated__transit.png|valve_actuated__closed.png|valve_actuated__fault.png|valve_actuated__unknown.png;1130;326;50;59
+FT-1;turbine_meter;turbine_meter__open.png|turbine_meter__fault.png|turbine_meter__unknown.png;1187;365;58;58
+501B;valve_actuated;valve_actuated__open.png|valve_actuated__transit.png|valve_actuated__closed.png|valve_actuated__fault.png|valve_actuated__unknown.png;1289;417;50;59
+502A;valve_actuated;valve_actuated__open.png|valve_actuated__transit.png|valve_actuated__closed.png|valve_actuated__fault.png|valve_actuated__unknown.png;1016;391;50;59
+FT-2;turbine_meter;turbine_meter__open.png|turbine_meter__fault.png|turbine_meter__unknown.png;1073;431;58;58
+502B;valve_actuated;valve_actuated__open.png|valve_actuated__transit.png|valve_actuated__closed.png|valve_actuated__fault.png|valve_actuated__unknown.png;1175;483;50;59
+503A;valve_actuated;valve_actuated__open.png|valve_actuated__transit.png|valve_actuated__closed.png|valve_actuated__fault.png|valve_actuated__unknown.png;902;457;50;59
+FT-3;turbine_meter;turbine_meter__open.png|turbine_meter__fault.png|turbine_meter__unknown.png;959;496;58;58
+503B;valve_actuated;valve_actuated__open.png|valve_actuated__transit.png|valve_actuated__closed.png|valve_actuated__fault.png|valve_actuated__unknown.png;1061;549;50;59
+601A;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;1342;461;50;46
+601R;regulator;regulator__open.png|regulator__transit.png|regulator__closed.png|regulator__fault.png|regulator__unknown.png;1442;507;55;58
+601B;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;1513;559;50;46
+602A;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;1228;527;50;46
+602R;regulator;regulator__open.png|regulator__transit.png|regulator__closed.png|regulator__fault.png|regulator__unknown.png;1329;573;55;58
+602B;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;1399;625;50;46
+603A;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;1114;592;50;46
+603R;regulator;regulator__open.png|regulator__transit.png|regulator__closed.png|regulator__fault.png|regulator__unknown.png;1215;639;55;58
+603B;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;1285;691;50;46
+608A;psv_y;psv_y__open.png|psv_y__closed.png|psv_y__unknown.png;1524;627;40;49
+PAH 608;pressure_switch_y;pressure_switch_y__open.png|pressure_switch_y__closed.png|pressure_switch_y__unknown.png;1570;606;34;39
+PAHH 211A;pressure_switch_y;pressure_switch_y__open.png|pressure_switch_y__closed.png|pressure_switch_y__unknown.png;1606;585;34;39
+PAHH 211B;pressure_switch_y;pressure_switch_y__open.png|pressure_switch_y__closed.png|pressure_switch_y__unknown.png;1643;564;34;39
+211A;valve_actuated;valve_actuated__open.png|valve_actuated__transit.png|valve_actuated__closed.png|valve_actuated__fault.png|valve_actuated__unknown.png;1517;680;50;59
+761B-SS;slam_shut;slam_shut__open.png|slam_shut__closed.png|slam_shut__unknown.png;1118;706;50;57
+762B-SS;slam_shut;slam_shut__open.png|slam_shut__closed.png|slam_shut__unknown.png;1065;736;50;57
+Yakıt sayacı;fuel_meter;fuel_meter__open.png|fuel_meter__fault.png|fuel_meter__unknown.png;1019;682;52;53
+710;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;931;637;50;46
+700;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;918;691;50;46
+Kazan-1;heater_y;heater_y__open.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;306;314;94;110
+Pompa-1;pump;pump__open.png|pump__closed.png|pump__fault.png|pump__unknown.png;296;235;64;58
+Kazan-2;heater_y;heater_y__open.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;428;385;94;110
+Pompa-2;pump;pump__open.png|pump__closed.png|pump__fault.png|pump__unknown.png;418;306;64;58
+Kazan-3;heater_y;heater_y__open.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;550;455;94;110
+Pompa-3;pump;pump__open.png|pump__closed.png|pump__fault.png|pump__unknown.png;540;376;64;58
