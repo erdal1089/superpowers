@@ -156,9 +156,52 @@ def layout(cfg) -> Station:
     if parts:
         st.skids.append((x_first + F.FRONT_X0, f0, x_last + F.FRONT_X1, f0 + F.D_FRONT_DEPTH))
     tags.check(cfg.dosya_adi + ".toml")
+    fit(st, cfg)
     from collections import Counter
     dup = [t for t, n in Counter(i.tag for i in st.instances).items() if n > 1]
     if dup:
         from config import ConfigError
         raise ConfigError(f"{cfg.dosya_adi}.toml: aynı tag birden fazla ekipmanda: {', '.join(sorted(set(dup)))}")
     return st
+
+
+def _centered(st, scale) -> tuple[float, float]:
+    """Origin that centres the station (skids, pipes and sprite boxes) in the mimic at this scale."""
+    import iso
+    import sprites
+    iso.set_scene(scale, 0.0, 0.0)
+    pts = [iso.P(x, y, 0) for x0, y0, x1, y1 in st.skids for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1))]
+    pts += [iso.P(*q) for p in st.pipes for q in p.points]
+    for r in sprites.placement_rows(st):
+        pts += [(r["x"], r["y"]), (r["x"] + r["w"], r["y"] + r["h"])]
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return round((iso.W - (max(xs) + min(xs))) / 2), round((iso.H - (max(ys) + min(ys))) / 2)
+
+
+def fit(st, cfg) -> float:
+    """Pick the largest supported scale whose sprites fit without overlap; set the projection.
+    9.4 is tried first at the default origin, so existing stations (Gölbaşı) keep their exact pixels."""
+    import iso
+    from config import ConfigError
+    from layout import check
+    if cfg.olcek is not None and cfg.olcek not in iso.SCALES:
+        raise ConfigError(f"{cfg.dosya_adi}.toml: olcek: şunlardan biri olmalı: {', '.join(map(str, iso.SCALES))}")
+    scales = [cfg.olcek] if cfg.olcek is not None else list(iso.SCALES)
+    last = None
+    for scale in scales:
+        tries = [iso.DEFAULT[1:]] if scale == iso.DEFAULT[0] else []
+        tries.append(_centered(st, scale))
+        for ox, oy in tries:
+            iso.set_scene(scale, ox, oy)
+            try:
+                check(st)
+            except ValueError as e:
+                last = e
+                continue
+            st.scale = scale
+            return scale
+    # nothing fits: keep the largest scale so the drawing can still be inspected; check() reports why
+    first = scales[0]
+    iso.set_scene(first, *(iso.DEFAULT[1:] if first == iso.DEFAULT[0] else _centered(st, first)))
+    st.scale = first
+    return first

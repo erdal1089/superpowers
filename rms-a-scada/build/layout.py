@@ -39,6 +39,7 @@ class Pipe:
 @dataclass
 class Station:
     skids: list = field(default_factory=list)
+    scale: float = 9.4
     pipes: list = field(default_factory=list)
     instances: list = field(default_factory=list)
     statics: list = field(default_factory=list)

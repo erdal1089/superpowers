@@ -1,7 +1,8 @@
 """Stateful isometric symbols. draw() returns SVG in LOCAL px coordinates:
 (0, 0) is the screen position of the instance anchor (pipe centreline / floor centre)."""
 
-from iso import P, S
+import iso
+from iso import P
 from prims import (R_MAJ, R_MIN, badge, box, end_ellipse, f, flange, hcyl, poly, shadow, tube, vcyl, TONES)
 import statics
 from style import COLOR, STATES, STEEL as T, mix
@@ -25,42 +26,13 @@ SYMBOLS = {
     "rotary_meter": ("open", "fault", "unknown"),
 }
 
-# (left, top, width, height) in local px; covers every state and the fault badge.
-# Measured from rendered bounding boxes (see tests/test_render.py edge check).
-_BOX = {
-    ("valve_actuated", "x"): (-21, -40, 50, 59),
-    ("valve_actuated", "y"): (-21, -40, 50, 59),
-    ("valve_manual", "x"): (-21, -27, 50, 46),
-    ("valve_manual", "y"): (-21, -27, 50, 46),
-    ("regulator", "x"): (-22, -39, 55, 58),
-    ("regulator", "y"): (-25, -39, 55, 58),
-    ("slam_shut", "x"): (-21, -38, 50, 57),
-    ("slam_shut", "y"): (-21, -38, 50, 57),
-    ("psv", "x"): (-22, -44, 40, 49),
-    ("psv", "y"): (-10, -44, 40, 49),
-    ("pressure_switch", "x"): (-13, -37, 34, 39),
-    ("pressure_switch", "y"): (-13, -37, 34, 39),
-    ("heater", "x"): (-43, -79, 94, 110),
-    ("heater", "y"): (-43, -79, 94, 110),
-    ("pump", "x"): (-37, -35, 64, 58),
-    ("pump", "y"): (-19, -35, 64, 58),
-    ("turbine_meter", "x"): (-25, -36, 58, 58),
-    ("turbine_meter", "y"): (-25, -36, 58, 58),
-    ("usm", "x"): (-29, -37, 66, 61),
-    ("usm", "y"): (-29, -37, 66, 61),
-    ("fuel_meter", "x"): (-22, -34, 52, 53),
-    ("fuel_meter", "y"): (-22, -34, 52, 53),
-    ("pressure_tx", "x"): (-12, -44, 37, 47),
-    ("pressure_tx", "y"): (-12, -44, 37, 47),
-    ("temperature_tx", "x"): (-12, -53, 37, 56),
-    ("temperature_tx", "y"): (-12, -53, 37, 56),
-    ("flow_control_valve", "x"): (-21, -40, 50, 59),
-    ("flow_control_valve", "y"): (-21, -40, 50, 59),
-    ("three_way_valve", "x"): (-22, -36, 51, 55),
-    ("three_way_valve", "y"): (-21, -36, 51, 55),
-    ("rotary_meter", "x"): (-22, -36, 52, 56),
-    ("rotary_meter", "y"): (-22, -36, 52, 56),
-}
+# (left, top, width, height) in local px per scale; covers every state and the fault badge.
+# Measured in Chromium by measure_boxes.py (re-run it after changing a drawing).
+import json as _json
+from pathlib import Path as _Path
+
+_BOX = {tuple(k.rsplit("|", 2)[:2]) + (float(k.rsplit("|", 1)[1]),): tuple(v)
+        for k, v in _json.loads((_Path(__file__).with_name("boxes.json")).read_text()).items()}
 
 
 def W(u, v, z, axis):
@@ -85,7 +57,7 @@ def _body_cyl(state, a, b, r, axis, z=0.0):
 
 def _ball(state, r_units, z=0.0, axis="x"):
     X, Y = P(*W(0, 0, z, axis))
-    return f'<circle cx="{f(X)}" cy="{f(Y)}" r="{f(r_units * S * 1.15)}" fill="url(#{_fill(state)})" stroke="{T["edge"]}" stroke-width="1"/>'
+    return f'<circle cx="{f(X)}" cy="{f(Y)}" r="{f(r_units * iso.S * 1.15)}" fill="url(#{_fill(state)})" stroke="{T["edge"]}" stroke-width="1"/>'
 
 
 def _flanges(axis, u=1.0, r=0.72):
@@ -135,8 +107,8 @@ def _valve_actuated(state, axis):
     s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), 1.2, 2.1, top, left, right, T["edge"])
     # position indicator dome
     X, Y = P(0, 0, 2.1)
-    s += f'<ellipse cx="{f(X)}" cy="{f(Y)}" rx="{f(0.42 * R_MAJ * S)}" ry="{f(0.42 * R_MIN * S)}" fill="{T["s3"]}"/>'
-    s += f'<path d="M{f(X - 0.42 * R_MAJ * S)},{f(Y)} A{f(0.42 * R_MAJ * S)},{f(0.3 * S)} 0 0 1 {f(X + 0.42 * R_MAJ * S)},{f(Y)} Z" fill="{T["s1"]}"/>'
+    s += f'<ellipse cx="{f(X)}" cy="{f(Y)}" rx="{f(0.42 * R_MAJ * iso.S)}" ry="{f(0.42 * R_MIN * iso.S)}" fill="{T["s3"]}"/>'
+    s += f'<path d="M{f(X - 0.42 * R_MAJ * iso.S)},{f(Y)} A{f(0.42 * R_MAJ * iso.S)},{f(0.3 * iso.S)} 0 0 1 {f(X + 0.42 * R_MAJ * iso.S)},{f(Y)} Z" fill="{T["s1"]}"/>'
     return s
 
 
@@ -148,7 +120,7 @@ def _regulator(state, axis):
     # diaphragm case (blue, fixed)
     X, Y1 = P(0, 0, 1.5)
     _, Y2 = P(0, 0, 1.95)
-    rx, ry = 1.25 * R_MAJ * S, 1.25 * R_MIN * S
+    rx, ry = 1.25 * R_MAJ * iso.S, 1.25 * R_MIN * iso.S
     s += f'<path d="M{f(X - rx)},{f(Y2)} L{f(X - rx)},{f(Y1)} A{f(rx)},{f(ry)} 0 0 0 {f(X + rx)},{f(Y1)} L{f(X + rx)},{f(Y2)} Z" fill="url(#g-act)"/>'
     s += end_ellipse(X, Y2, 1.25, "z", "url(#g-act)", "#253888", 1)
     s += f'<path d="M{f(X - rx * 0.8)},{f(Y2)} A{f(rx * 0.8)},{f(rx * 0.4)} 0 0 1 {f(X + rx * 0.8)},{f(Y2)} Z" fill="url(#g-act)" stroke="#253888" stroke-width="0.8"/>'
@@ -194,8 +166,8 @@ def _pressure_switch(state, axis):
     s += tube(a, b, 4.5, TONES["steel"])
     # signal lamp dome on top, state colour
     X, Y = P(0, 0, 2.05)
-    rx = 0.4 * R_MAJ * S
-    s += f'<ellipse cx="{f(X)}" cy="{f(Y)}" rx="{f(rx)}" ry="{f(0.4 * R_MIN * S)}" fill="{T["s3"]}"/>'
+    rx = 0.4 * R_MAJ * iso.S
+    s += f'<ellipse cx="{f(X)}" cy="{f(Y)}" rx="{f(rx)}" ry="{f(0.4 * R_MIN * iso.S)}" fill="{T["s3"]}"/>'
     s += f'<path d="M{f(X - rx)},{f(Y)} A{f(rx)},{f(rx * 1.05)} 0 0 1 {f(X + rx)},{f(Y)} Z" fill="url(#{_fill(state) if state else "g-steel-h"})" stroke="{T["edge"]}" stroke-width="0.8"/>'
     return s
 
@@ -299,7 +271,7 @@ def _flow_control_valve(state, axis):
     s += vcyl(0, 0, 0.7, 0.9, 0.12, dome=False)
     X, Y1 = P(0, 0, 1.6)
     _, Y2 = P(0, 0, 2.1)
-    rx, ry = 0.95 * R_MAJ * S, 0.95 * R_MIN * S
+    rx, ry = 0.95 * R_MAJ * iso.S, 0.95 * R_MIN * iso.S
     s += f'<path d="M{f(X - rx)},{f(Y2)} L{f(X - rx)},{f(Y1)} A{f(rx)},{f(ry)} 0 0 0 {f(X + rx)},{f(Y1)} L{f(X + rx)},{f(Y2)} Z" fill="url(#g-act)"/>'
     s += f'<path d="M{f(X - rx)},{f(Y2)} A{f(rx)},{f(rx * 0.7)} 0 0 1 {f(X + rx)},{f(Y2)} Z" fill="url(#g-act)" stroke="#253888" stroke-width="0.8"/>'
     px, py, _ = W(0.55, -0.7, 0, axis)
@@ -356,7 +328,7 @@ def _raw(sym, state, axis):
 
 
 def local_box(sym: str, axis: str) -> tuple[int, int, int, int]:
-    return _BOX[(sym, axis)]
+    return _BOX[(sym, axis, iso.S)]
 
 
 def draw(sym: str, state: str | None, axis: str = "x") -> str:
@@ -366,5 +338,6 @@ def draw(sym: str, state: str | None, axis: str = "x") -> str:
     s = f'<g transform="translate({f(-ox)},{f(-oy)})">{_raw(sym, state, axis)}</g>'
     if state == "fault":
         l, t, w, h = local_box(sym, axis)
-        s += badge(l + w - 9, t + 9)
+        k = iso.S / iso.DEFAULT[0]
+        s += badge(l + w - 9 * k, t + 9 * k)
     return s

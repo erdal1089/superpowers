@@ -1,6 +1,7 @@
 """Gray equipment baked into the background (no state, no text)."""
 
-from iso import P, S
+import iso
+from iso import P
 from prims import (R_MAJ, R_MIN, box, end_ellipse, f, flange, hcyl, pathd, poly, shadow, tube, vcyl, TONES)
 from style import COLOR, ROSEMOUNT, STEEL as T
 
@@ -26,7 +27,7 @@ def filter_(x, y) -> str:
     X, Yt = P(x, y, 7.9)
     s += end_ellipse(X, Yt, 2.05, "z", T["s2"], T["s3"], 1)
     _, Yt2 = P(x, y, 8.3)
-    s += f'<rect x="{f(X - R_MAJ * 2.05 * S)}" y="{f(Yt2)}" width="{f(2 * R_MAJ * 2.05 * S)}" height="{f(Yt - Yt2)}" fill="url(#g-steel-v)"/>'
+    s += f'<rect x="{f(X - R_MAJ * 2.05 * iso.S)}" y="{f(Yt2)}" width="{f(2 * R_MAJ * 2.05 * iso.S)}" height="{f(Yt - Yt2)}" fill="url(#g-steel-v)"/>'
     s += end_ellipse(X, Yt2, 2.05, "z", T["s1"], T["s3"], 1)
     s += end_ellipse(X, Yt2, 0.6, "z", T["s2"], T["s3"], 1)
     hx, hy = P(x + 2.05, y, 8.1)
@@ -41,7 +42,7 @@ def _head(x, y, z, state=None) -> str:
     side cable entry. Bottom of head at height z."""
     X, Y = P(x, y, z + 0.55)
     r = 0.62
-    rx = R_MAJ * r * S
+    rx = R_MAJ * r * iso.S
     s = ""
     # cable entry (side, along y)
     a, b = P(x, y - 0.55, z + 0.6), P(x, y - 1.15, z + 0.6)
@@ -66,7 +67,7 @@ def _neck(x, y, z0, z1, r=0.28) -> str:
 def _hexnut(x, y, z, r=0.42, h=0.35) -> str:
     X, Yb = P(x, y, z)
     _, Yt = P(x, y, z + h)
-    rx, ry = R_MAJ * r * S, R_MIN * r * S
+    rx, ry = R_MAJ * r * iso.S, R_MIN * r * iso.S
     top = [(X - rx, Yt), (X - rx / 2, Yt - ry), (X + rx / 2, Yt - ry), (X + rx, Yt), (X + rx / 2, Yt + ry), (X - rx / 2, Yt + ry)]
     s = poly([(X - rx, Yt), (X - rx / 2, Yt + ry), (X - rx / 2, Yb + ry), (X - rx, Yb)], T["s3"])
     s += poly([(X - rx / 2, Yt + ry), (X + rx / 2, Yt + ry), (X + rx / 2, Yb + ry), (X - rx / 2, Yb + ry)], T["s2"])
@@ -108,7 +109,7 @@ def exchanger(x, y) -> str:
     s += vcyl(x, y, 1.4, 7.6, 1.7)
     for zz in (2.2, 8.0):
         X, Yy = P(x, y, zz)
-        rx, ry = R_MAJ * 1.7 * S, R_MIN * 1.7 * S
+        rx, ry = R_MAJ * 1.7 * iso.S, R_MIN * 1.7 * iso.S
         s += f'<path d="M{f(X - rx)},{f(Yy)} A{f(rx)},{f(ry)} 0 0 0 {f(X + rx)},{f(Yy)}" fill="none" stroke="{T["s3"]}" stroke-width="1.4"/>'
     return s
 
