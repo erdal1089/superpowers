@@ -1,0 +1,37 @@
+# Gölbaşı RMS-A — mevcut izometrik çizimin tanımı
+istasyon = "GOLBASI RMS-A"
+dosya_adi = "golbasi"
+
+[giris]
+vana = "201A"
+
+[[bolum]]
+tip = "filter"
+hat = 3
+
+[[bolum]]
+tip = "usm_control"
+bypass = { vana = "511" }
+
+[[bolum]]
+tip = "metering"
+hat = 3
+sayac = "turbin"
+
+[[bolum]]
+tip = "heating_regulation"
+hat = 3
+
+[cikis]
+vana = "211A"
+psv = "608A"
+basinc_anahtari = ["PAH 608", "PAHH 211A", "PAHH 211B"]
+
+[isitma]
+kazan = 3
+pompa = 3
+
+[yakit]
+slam_shut = ["761B-SS", "762B-SS"]
+vana = "710"
+bypass = "700"

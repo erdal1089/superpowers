@@ -1,0 +1,171 @@
+"""Read and validate a station definition (TOML) into a StationConfig."""
+
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+class ConfigError(Exception):
+    pass
+
+
+@dataclass
+class Section:
+    tip: str
+    hat: int
+    opts: dict
+
+
+@dataclass
+class StationConfig:
+    istasyon: str
+    dosya_adi: str
+    giris: dict
+    bolumler: list
+    ara_psv: list
+    cikis: dict
+    isitma: dict | None
+    yakit: dict | None
+    tag: dict = field(default_factory=dict)
+    kaydir: list = field(default_factory=list)
+    olcek: float | None = None
+
+
+SECTION_TYPES = ("filter", "usm_control", "metering", "heating_regulation", "regulation")
+DEFAULT_SWITCHES = ["PAH 608", "PAHH 211A", "PAHH 211B"]
+DEFAULT_SLAMS = ["761B-SS", "762B-SS"]
+
+
+def _int(lo, hi):
+    return ("int", lo, hi)
+
+
+def _enum(*vals):
+    return ("enum", vals)
+
+
+def _list(lo, hi):
+    return ("list", lo, hi)
+
+
+REQ = object()   # marks a required key
+_BYPASS = ("table", {"vana": ("str", REQ)})
+# key -> (rule, default); None = optional (absent stays absent), REQ = required
+_SECTION = {
+    "filter": {"hat": (_int(1, 4), 3), "a_vanasi": ("bool", True), "pdt": ("bool", True), "bypass": (_BYPASS, None)},
+    "usm_control": {"hat": (_int(1, 1), 1), "pt": ("bool", True), "tt": ("bool", True), "bypass": (_BYPASS, None)},
+    "metering": {"hat": (_int(1, 4), 3), "sayac": (_enum("turbin", "usm", "rotary"), "turbin"),
+                 "pay_check": ("bool", False), "akis_kontrol_vanasi": ("bool", False), "c_vanasi": ("bool", False),
+                 "bypass": (_BYPASS, None)},
+    "heating_regulation": {"hat": (_int(1, 4), 3), "psv": (_enum("yok", "hat_basina"), "yok"), "a_vanasi": ("bool", True)},
+    "regulation": {"hat": (_int(1, 4), 3), "psv": (_enum("yok", "hat_basina"), "yok"), "a_vanasi": ("bool", True)},
+}
+_GIRIS = {"vana": ("str", "201A"), "pt": ("bool", True), "tt": ("bool", True)}
+_CIKIS = {"vana": ("str", "211A"), "psv": ("str", "608A"), "basinc_anahtari": (_list(0, 3), DEFAULT_SWITCHES),
+          "pt": ("bool", True), "tt": ("bool", True)}
+_ISITMA = {"kazan": (_int(1, 4), 3), "pompa": (_int(1, 3), 3), "pid_uc_yollu": ("bool", False)}
+_YAKIT = {"slam_shut": (_list(0, 2), DEFAULT_SLAMS), "sayac": ("bool", True), "vana": ("str", "710"), "bypass": ("str", "700")}
+_ARA_PSV = {"sonra": (_int(1, 99), REQ), "tag": ("str", REQ)}
+_KAYDIR = {"hedef": ("str", REQ), "dx": ("num", 0.0), "dy": ("num", 0.0)}
+_TOP = {"istasyon", "dosya_adi", "olcek", "giris", "bolum", "ara_psv", "cikis", "isitma", "yakit", "tag", "kaydir"}
+
+
+def _err(name, path, msg):
+    raise ConfigError(f"{name}: {path}: {msg}")
+
+
+def _value(name, path, rule, v):
+    kind = rule[0] if isinstance(rule, tuple) else rule
+    if kind == "bool":
+        if not isinstance(v, bool):
+            _err(name, path, f"true/false olmalı, {v!r} verildi")
+    elif kind == "str":
+        if not isinstance(v, str):
+            _err(name, path, f"metin olmalı, {v!r} verildi")
+    elif kind == "num":
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            _err(name, path, f"sayı olmalı, {v!r} verildi")
+        v = float(v)
+    elif kind == "int":
+        lo, hi = rule[1], rule[2]
+        if isinstance(v, bool) or not isinstance(v, int) or not lo <= v <= hi:
+            _err(name, path, f"{lo}–{hi} arası tam sayı olmalı, {v!r} verildi")
+    elif kind == "enum":
+        if v not in rule[1]:
+            _err(name, path, f"şunlardan biri olmalı: {', '.join(rule[1])}; {v!r} verildi")
+    elif kind == "list":
+        lo, hi = rule[1], rule[2]
+        if not isinstance(v, list) or not all(isinstance(x, str) for x in v) or not lo <= len(v) <= hi:
+            _err(name, path, f"{lo}–{hi} elemanlı metin listesi olmalı, {v!r} verildi")
+        v = list(v)
+    elif kind == "table":
+        if not isinstance(v, dict):
+            _err(name, path, "tablo olmalı")
+        v = _table(name, path, rule[1], v)
+    return v
+
+
+def _table(name, path, schema, data):
+    for k in data:
+        if k not in schema:
+            _err(name, f"{path}.{k}", f"bilinmeyen anahtar (geçerli: {', '.join(schema)})")
+    out = {}
+    for k, (rule, default) in schema.items():
+        if k in data:
+            out[k] = _value(name, f"{path}.{k}", rule, data[k])
+        elif default is REQ:
+            _err(name, f"{path}.{k}", "zorunlu")
+        elif default is not None:
+            out[k] = list(default) if isinstance(default, list) else default
+    return out
+
+
+def parse_station(data: dict, name: str) -> StationConfig:
+    for k in data:
+        if k not in _TOP:
+            _err(name, k, f"bilinmeyen anahtar (geçerli: {', '.join(sorted(_TOP))})")
+    for k in ("istasyon", "dosya_adi"):
+        if not isinstance(data.get(k), str) or not data[k]:
+            _err(name, k, "zorunlu metin")
+    secs = data.get("bolum", [])
+    if not isinstance(secs, list) or not secs:
+        _err(name, "bolum", "en az bir [[bolum]] gerekli")
+    bolumler = []
+    for i, sd in enumerate(secs, 1):
+        tip = sd.get("tip")
+        if tip not in SECTION_TYPES:
+            _err(name, f"bolum[{i}].tip", f"şunlardan biri olmalı: {', '.join(SECTION_TYPES)}; {tip!r} verildi")
+        rest = {k: v for k, v in sd.items() if k != "tip"}
+        opts = _table(name, f"bolum[{i}]", _SECTION[tip], rest)
+        bolumler.append(Section(tip, opts.pop("hat"), opts))
+    isitma = _table(name, "isitma", _ISITMA, data["isitma"]) if "isitma" in data else None
+    if any(s.tip == "heating_regulation" for s in bolumler) and isitma is None:
+        _err(name, "isitma", "heating_regulation bölümü var ama [isitma] tablosu yok")
+    yakit = _table(name, "yakit", _YAKIT, data["yakit"]) if "yakit" in data else None
+    ara = [_table(name, f"ara_psv[{i}]", _ARA_PSV, a) for i, a in enumerate(data.get("ara_psv", []), 1)]
+    for i, a in enumerate(ara, 1):
+        if a["sonra"] >= len(bolumler):
+            _err(name, f"ara_psv[{i}].sonra", f"1–{len(bolumler) - 1} arası olmalı")
+    tag = data.get("tag", {})
+    if not isinstance(tag, dict) or not all(isinstance(v, str) for v in tag.values()):
+        _err(name, "tag", "metin → metin tablosu olmalı")
+    olcek = data.get("olcek")
+    if olcek is not None:
+        olcek = _value(name, "olcek", "num", olcek)
+    return StationConfig(
+        istasyon=data["istasyon"], dosya_adi=data["dosya_adi"],
+        giris=_table(name, "giris", _GIRIS, data.get("giris", {})),
+        bolumler=bolumler, ara_psv=ara,
+        cikis=_table(name, "cikis", _CIKIS, data.get("cikis", {})),
+        isitma=isitma, yakit=yakit, tag=dict(tag),
+        kaydir=[_table(name, f"kaydir[{i}]", _KAYDIR, k) for i, k in enumerate(data.get("kaydir", []), 1)],
+        olcek=olcek)
+
+
+def load_station(path) -> StationConfig:
+    p = Path(path)
+    try:
+        data = tomllib.loads(p.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as e:
+        raise ConfigError(f"{p.name}: TOML yazım hatası: {e}") from None
+    return parse_station(data, p.name)
