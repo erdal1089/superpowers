@@ -31,6 +31,8 @@ def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel, dx
     n_pumps = cfg.isitma["pompa"]
     P(Pipe(((hot_x, y_hot, WZ_HOT), (min(xs) - PUMP_DX, y_hot, WZ_HOT)), 7, "hot"))
     P(Pipe(((cold_x, y_cold, WZ_COLD), (min(xs) - 1.0, y_cold, WZ_COLD)), 7, "cold"))
+    if cfg.isitma["pid_uc_yollu"]:
+        _inst(blk, tags, shifts, "PID-3YV", "three_way_valve", max(xs) + 12.0 + dx, y_hot, axis="x", z=WZ_HOT)
     for i, xh in enumerate(xs, 1):
         xp = xh - PUMP_DX
         _inst(blk, tags, shifts, f"Kazan-{i}", "heater", xh, hy, axis="y", z=0.8)

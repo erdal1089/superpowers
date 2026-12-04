@@ -18,6 +18,9 @@ EXPECTED = {
     "fuel_meter": ("open", "fault", "unknown"),
     "pressure_tx": style.STATES,
     "temperature_tx": style.STATES,
+    "flow_control_valve": style.STATES,
+    "three_way_valve": style.STATES,
+    "rotary_meter": ("open", "fault", "unknown"),
 }
 
 

@@ -20,6 +20,9 @@ SYMBOLS = {
     "fuel_meter": ("open", "fault", "unknown"),
     "pressure_tx": STATES,
     "temperature_tx": STATES,
+    "flow_control_valve": STATES,
+    "three_way_valve": STATES,
+    "rotary_meter": ("open", "fault", "unknown"),
 }
 
 # (left, top, width, height) in local px; covers every state and the fault badge.
@@ -51,6 +54,12 @@ _BOX = {
     ("pressure_tx", "y"): (-12, -44, 37, 47),
     ("temperature_tx", "x"): (-12, -53, 37, 56),
     ("temperature_tx", "y"): (-12, -53, 37, 56),
+    ("flow_control_valve", "x"): (-21, -40, 50, 59),
+    ("flow_control_valve", "y"): (-21, -40, 50, 59),
+    ("three_way_valve", "x"): (-22, -36, 51, 55),
+    ("three_way_valve", "y"): (-21, -36, 51, 55),
+    ("rotary_meter", "x"): (-22, -36, 52, 56),
+    ("rotary_meter", "y"): (-22, -36, 52, 56),
 }
 
 
@@ -282,6 +291,48 @@ def _usm(state, axis):
     return s
 
 
+def _flow_control_valve(state, axis):
+    """Globe control valve: coloured body, blue spring-diaphragm actuator, positioner."""
+    s = _stubs(axis, 1.25) + _flanges(axis, 1.0)
+    s += _body_cyl(state, -0.7, 0.7, 0.5, axis)
+    s += _ball(state, 0.72, 0.05, axis)
+    s += vcyl(0, 0, 0.7, 0.9, 0.12, dome=False)
+    X, Y1 = P(0, 0, 1.6)
+    _, Y2 = P(0, 0, 2.1)
+    rx, ry = 0.95 * R_MAJ * S, 0.95 * R_MIN * S
+    s += f'<path d="M{f(X - rx)},{f(Y2)} L{f(X - rx)},{f(Y1)} A{f(rx)},{f(ry)} 0 0 0 {f(X + rx)},{f(Y1)} L{f(X + rx)},{f(Y2)} Z" fill="url(#g-act)"/>'
+    s += f'<path d="M{f(X - rx)},{f(Y2)} A{f(rx)},{f(rx * 0.7)} 0 0 1 {f(X + rx)},{f(Y2)} Z" fill="url(#g-act)" stroke="#253888" stroke-width="0.8"/>'
+    px, py, _ = W(0.55, -0.7, 0, axis)
+    s += box(px - 0.25, py - 0.25, px + 0.25, py + 0.25, 1.0, 1.6, T["s1"], T["s3"], T["s2"], T["edge"])
+    return s
+
+
+def _three_way_valve(state, axis):
+    """3-way mixing valve: coloured body with a third port across the pipe, blue actuator."""
+    s = _stubs(axis, 1.2) + _flanges(axis, 0.95)
+    a, b = P(*W(0, 0.2, 0, axis)), P(*W(0, 1.3, 0, axis))
+    s += tube(a, b, 8, TONES["steel"])
+    s += flange(*W(0, 1.3, 0, axis), "y" if axis == "x" else "x", 0.62)
+    s += _ball(state, 0.78, 0.0, axis)
+    s += vcyl(0, 0, 0.7, 0.5, 0.15, dome=False)
+    s += box(-0.5, -0.5, 0.5, 0.5, 1.2, 2.0, "#7f95ec", "#2a409e", "#3b5bdb", "#253888")
+    return s
+
+
+def _rotary_meter(state, axis):
+    """Rotary (lobe) gas meter: square coloured body with end covers, steel index head."""
+    s = _stubs(axis, 1.5) + _flanges(axis, 1.15, 0.7)
+    c = COLOR[state] if state else None
+    top = mix(c, "#ffffff", 0.35) if c else T["s1"]
+    left = mix(c, "#000000", 0.3) if c else T["s3"]
+    right = f"url(#g-state-{state})" if c else T["s2"]
+    x0, y0, _ = W(-0.85, -0.8, 0, axis)
+    x1, y1, _ = W(0.85, 0.8, 0, axis)
+    s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), -0.8, 0.8, top, left, right, T["edge"])
+    s += _index_head(1.0, axis)
+    return s
+
+
 def _pressure_tx(state, axis):
     return statics.pt(0, 0, 0, state)
 
@@ -295,6 +346,7 @@ _DRAW = {
     "slam_shut": _slam_shut, "psv": _psv, "pressure_switch": _pressure_switch, "heater": _heater,
     "pump": _pump, "turbine_meter": _turbine_meter, "usm": _usm, "fuel_meter": _fuel_meter,
     "pressure_tx": _pressure_tx, "temperature_tx": _temperature_tx,
+    "flow_control_valve": _flow_control_valve, "three_way_valve": _three_way_valve, "rotary_meter": _rotary_meter,
 }
 
 

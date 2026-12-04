@@ -81,14 +81,19 @@ def layout_main(cfg, tags, sh: Shifts | None = None) -> tuple[Station, list]:
     x = X_FIRST_HEADER
     ys_all = line_ys(cfg)
     links = []
+    ara = {a["sonra"]: a["tag"] for a in cfg.ara_psv}
+    extra = []
     for n, sec in enumerate(cfg.bolumler, 1):
         gap = sh.section.get(n, 0.0)
+        if (n - 1) in ara:
+            extra.append(M.ara_psv(ara[n - 1], x, ctx, tags, shifts))
+            gap += M.ARA_PSV_GAP
         if gap:
             links.append((x, x + gap))
             x += gap
         ys = [ctx["y_mid"]] if sec.tip == "usm_control" else ys_all[:sec.hat]
         ys = [y + sh.line.get((n, k), 0.0) for k, y in enumerate(ys, 1)]
-        blk = build_section(sec, x, ys, tags, shifts, ctx)
+        blk = build_section(sec, x, ys, tags, dict(shifts, __scope__=f"bolum:{n}"), ctx)
         blocks.append(blk)
         x += blk.width
     ex = M.exit_(cfg, x, tags, shifts, ctx)
@@ -108,7 +113,7 @@ def layout_main(cfg, tags, sh: Shifts | None = None) -> tuple[Station, list]:
     # a pushed section leaves two headers: join them on the middle row
     hdr_pipes += [Pipe(((a, ctx["y_mid"], M.PZ), (b, ctx["y_mid"], M.PZ)), 11) for a, b in links]
 
-    for part in [inlet] + blocks + [ex]:
+    for part in [inlet] + blocks + extra + [ex]:
         st.instances += part.instances
         st.statics += part.statics
         st.pipes += part.pipes
@@ -151,4 +156,9 @@ def layout(cfg) -> Station:
     if parts:
         st.skids.append((x_first + F.FRONT_X0, f0, x_last + F.FRONT_X1, f0 + F.D_FRONT_DEPTH))
     tags.check(cfg.dosya_adi + ".toml")
+    from collections import Counter
+    dup = [t for t, n in Counter(i.tag for i in st.instances).items() if n > 1]
+    if dup:
+        from config import ConfigError
+        raise ConfigError(f"{cfg.dosya_adi}.toml: aynı tag birden fazla ekipmanda: {', '.join(sorted(set(dup)))}")
     return st

@@ -62,7 +62,8 @@ def station(n_filters=3, n_meter_lines=3, n_reg_lines=3, n_heaters=3) -> Station
         if not 1 <= s.hat <= 4:
             raise config.ConfigError(f"golbasi.toml: hat 1–4 arası olmalı, {s.hat} verildi")
     isitma = dict(cfg.isitma, kazan=n_heaters, pompa=min(3, n_heaters))
-    return engine.layout(dataclasses.replace(cfg, bolumler=secs, isitma=isitma))
+    tag = {"bolum:2/504A": "505A", "bolum:2/504B": "505B"} if n_meter_lines >= 4 else {}  # address list: USM = 505A/B
+    return engine.layout(dataclasses.replace(cfg, bolumler=secs, isitma=isitma, tag=tag))
 
 
 def check(st: Station) -> None:

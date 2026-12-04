@@ -67,3 +67,10 @@ def test_unused_tag_override():
     with pytest.raises(ConfigError) as e:
         TagMap({"999Z": "A"}).check("t.toml")
     assert "999Z" in str(e.value)
+
+
+def test_scoped_tag_override():
+    tm = TagMap({"bolum:2/504A": "505A"})
+    assert tm.get("504A", "bolum:2") == "505A"
+    assert tm.get("504A", "bolum:3") == "504A"
+    tm.check("t.toml")

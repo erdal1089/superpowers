@@ -15,8 +15,8 @@ INLET = dict(start=-14.0, valve=-8.5, pt=-6.0, tt=-3.0, supports=(-11.5, -4.5))
 EXIT = dict(sw=6.0, valve=11.5, pt=15.5, tt=18.5, end=21.0, supports=(4.3, 20.0))
 
 
-def _inst(blk, tags, shifts, default, sym, x, y, axis="x", z=PZ):
-    tag = tags.get(default)
+def _inst(blk, tags, shifts, default, sym, x, y, axis="x", z=PZ, scope=None):
+    tag = tags.get(default, scope or shifts.get("__scope__"))
     d = shifts.get(tag, 0.0)
     if axis == "x":
         x += d
@@ -74,23 +74,37 @@ def usm_control(sec, x0, ys, tags, shifts, ctx) -> Block:
 
 
 def metering(sec, x0, ys, tags, shifts, ctx) -> Block:
-    g, blk = METER, Block()
-    sym = {"turbin": "turbine_meter", "usm": "usm", "rotary": "rotary_meter"}[sec.opts["sayac"]]
-    _lines(blk, x0, g["width"], ys)
+    """A – [PAY PT/TT] – meter – PT/TT – [flow control valve] – B – [C]; options widen the section."""
+    g, blk, o = METER, Block(), sec.opts
+    sym = {"turbin": "turbine_meter", "usm": "usm", "rotary": "rotary_meter"}[o["sayac"]]
+    pay = 6.0 if o["pay_check"] else 0.0
+    fcv = 6.5 if o["akis_kontrol_vanasi"] else 0.0
+    cv = 6.5 if o["c_vanasi"] else 0.0
+    width = g["width"] + pay + fcv + cv
+    _lines(blk, x0, width, ys)
     for i, y in enumerate(ys, 1):
         _inst(blk, tags, shifts, f"50{i}A", "valve_actuated", x0 + g["a"], y)
-        _inst(blk, tags, shifts, f"FT-{i}", sym, x0 + g["ft"], y)
-        blk.statics.append(Static("pt", x0 + g["pt"], y, PZ, tag=f"PT-HAT{i}"))
-        blk.statics.append(Static("tt", x0 + g["tt"], y, PZ, tag=f"TT-HAT{i}"))
-        _inst(blk, tags, shifts, f"50{i}B", "valve_actuated", x0 + g["b"], y)
-    _bypass(blk, sec, x0, g["width"], tags, shifts, ctx, g["width"] / 2)
-    _ports(blk, x0, g["width"], ys)
+        if pay:
+            blk.statics.append(Static("pt", x0 + 8.0, y, PZ, tag=f"PT-HAT{i}-PAY"))
+            blk.statics.append(Static("tt", x0 + 11.0, y, PZ, tag=f"TT-HAT{i}-PAY"))
+        _inst(blk, tags, shifts, f"FT-{i}", sym, x0 + g["ft"] + pay, y)
+        blk.statics.append(Static("pt", x0 + g["pt"] + pay, y, PZ, tag=f"PT-HAT{i}"))
+        blk.statics.append(Static("tt", x0 + g["tt"] + pay, y, PZ, tag=f"TT-HAT{i}"))
+        if fcv:
+            _inst(blk, tags, shifts, f"FCV-50{i}", "flow_control_valve", x0 + g["b"] + pay, y)
+        _inst(blk, tags, shifts, f"50{i}B", "valve_actuated", x0 + g["b"] + pay + fcv, y)
+        if cv:
+            _inst(blk, tags, shifts, f"50{i}C", "valve_manual", x0 + g["b"] + pay + fcv + cv, y)
+    _bypass(blk, sec, x0, width, tags, shifts, ctx, width / 2)
+    _ports(blk, x0, width, ys)
     return blk
 
 
 def _regulation(sec, x0, ys, tags, shifts, ctx, heating) -> Block:
     g, blk = REG, Block()
-    _lines(blk, x0, g["width"], ys)
+    psv = 6.0 if sec.opts["psv"] == "hat_basina" else 0.0
+    width = g["width"] + psv
+    _lines(blk, x0, width, ys)
     for i, y in enumerate(ys, 1):
         if sec.opts["a_vanasi"]:
             _inst(blk, tags, shifts, f"60{i}A", "valve_manual", x0 + g["a"], y)
@@ -100,13 +114,15 @@ def _regulation(sec, x0, ys, tags, shifts, ctx, heating) -> Block:
         blk.statics.append(Static("pt", x0 + g["pt"], y, PZ, tag=f"PT-{rtag}"))
         if heating:
             blk.statics.append(Static("tt", x0 + g["hot"], y + 3.0, WZ_HOT, tag=f"TT-Kazan-eşanjör{i}"))
-        _inst(blk, tags, shifts, f"60{i}B", "valve_manual", x0 + g["b"], y)
+        if psv:
+            _inst(blk, tags, shifts, f"608{'ABCD'[i - 1]}", "psv", x0 + g["b"], y)
+        _inst(blk, tags, shifts, f"60{i}B", "valve_manual", x0 + g["b"] + psv, y)
         if heating:
             blk.pipes.append(Pipe(((x0 + g["hot"], y + 1.2, WZ_HOT), (x0 + g["ex"] + 1.0, y + 1.2, WZ_HOT)), 6, "hot"))
             blk.pipes.append(Pipe(((x0 + g["cold"], y - 1.2, WZ_COLD), (x0 + g["ex"] - 1.0, y - 1.2, WZ_COLD)), 6, "cold"))
     if heating:
         blk.hot_x, blk.cold_x = x0 + g["hot"], x0 + g["cold"]
-    _ports(blk, x0, g["width"], ys)
+    _ports(blk, x0, width, ys)
     return blk
 
 
@@ -153,4 +169,16 @@ def exit_(cfg, x_hdr, tags, shifts, ctx) -> Block:
         blk.statics.append(Static("tt", x_hdr + g["tt"], y, PZ, tag="TT-çıkış"))
     for dx in g["supports"]:
         blk.statics.append(Static("support", x_hdr + dx, y, PZ))
+    return blk
+
+
+ARA_PSV_GAP = 6.0
+
+
+def ara_psv(tag, x_a, ctx, tags, shifts) -> Block:
+    """PSV on a short branch hanging from the link between two pushed-apart headers."""
+    blk, y = Block(), ctx["y_mid"]
+    xb = x_a + ARA_PSV_GAP / 2
+    blk.pipes.append(Pipe(((xb, y, PZ), (xb, y + 9.5, PZ)), 6))
+    _inst(blk, tags, shifts, tag, "psv", xb, y + 8.0, axis="y")
     return blk
