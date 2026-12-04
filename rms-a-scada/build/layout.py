@@ -78,5 +78,27 @@ def check(st: Station) -> None:
         for b in rows[i + 1:]:
             if a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]:
                 problems.append(f"{a['tag']} ile {b['tag']} üst üste")
+    problems += _covered_statics(st, rows)
     if problems:
         raise ValueError("Bu hat sayılarıyla yerleşim 1740x900 alana sığmıyor: " + "; ".join(problems[:8]))
+
+
+COVERABLE = ("pt", "tt", "pdt", "filter", "exchanger")
+
+
+def _covered_statics(st, rows) -> list[str]:
+    """An instrument head or vessel whose anchor falls inside an equipment sprite's drawing box
+    would be hidden by that PNG (e.g. a regulator shifted onto its own PT)."""
+    import iso
+    from scene import anchor
+    k = iso.S / iso.DEFAULT[0]
+    m, mb = round(4 * k), round(12 * k)       # margins measure_boxes.py adds around the drawing
+    out = []
+    for s in st.statics:
+        if s.kind not in COVERABLE:
+            continue
+        X, Y = anchor(s.x, s.y, s.z)
+        for r in rows:
+            if r["x"] + m <= X <= r["x"] + r["w"] - mb and r["y"] + mb <= Y <= r["y"] + r["h"] - m:
+                out.append(f"{r['tag']}, {s.tag or s.kind} ({s.x:g}, {s.y:g}) üstünü örtüyor")
+    return out

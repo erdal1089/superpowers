@@ -8,6 +8,7 @@ from tags import TagMap
 
 LINE_Y0, LINE_DY = 6.0, 14.0
 X_FIRST_HEADER = 6.0
+MIN_JOIN = 6.5    # min x distance between the last valve of a section and the first valve of the next
 
 
 def line_ys(cfg) -> list[float]:
@@ -34,8 +35,11 @@ class Shifts:
         self.front: dict[str, tuple[float, float]] = {}
 
 
-def resolve_shifts(cfg, axes: dict[str, str]) -> Shifts:
-    """axes: tag -> pipe axis of every instance (from an unshifted layout)."""
+FRONT_FIXED = ("heater", "pump")   # their pipes are built around them: move "isitma" instead
+
+
+def resolve_shifts(cfg, axes: dict[str, str], syms: dict[str, str] | None = None) -> Shifts:
+    """axes: tag -> pipe axis of every instance (from an unshifted layout); syms: tag -> symbol."""
     import difflib
 
     from config import ConfigError
@@ -62,12 +66,29 @@ def resolve_shifts(cfg, axes: dict[str, str]) -> Shifts:
                 raise ConfigError(f"{where}: bölüm yalnızca dx ile kayar; hatları için 'bolum:N/hat:K' kullanın")
             sh.section[int(h[6:])] = dx
         else:
+            if syms and syms.get(h) in FRONT_FIXED:
+                raise ConfigError(f"{where}: {h} tek başına kaydırılamaz (boruları ona göre çizilir); "
+                                  f"kazan ve pompaları birlikte taşımak için hedef = \"isitma\" kullanın")
             along, across = (dx, dy) if axes[h] == "x" else (dy, dx)
             if across:
                 raise ConfigError(f"{where}: {h} yalnızca üstünde durduğu hat boyunca kayabilir "
                                   f"({'dx' if axes[h] == 'x' else 'dy'}); hattı kaydırmak için 'bolum:N/hat:K' kullanın")
             sh.eq[h] = along
     return sh
+
+
+def _on_lines(blk):
+    return [i for i in blk.instances if i.axis == "x" and any(abs(i.y - y) < 1e-6 for y in blk.ys)]
+
+
+def _lead(blk) -> float:
+    xs = [i.x for i in _on_lines(blk)]
+    return min(xs) - blk.gas_in.x if xs else MIN_JOIN
+
+
+def _tail(blk) -> float:
+    xs = [i.x for i in _on_lines(blk)]
+    return blk.gas_out.x - max(xs) if xs else MIN_JOIN
 
 
 def layout_main(cfg, tags, sh: Shifts | None = None) -> tuple[Station, list]:
@@ -93,7 +114,14 @@ def layout_main(cfg, tags, sh: Shifts | None = None) -> tuple[Station, list]:
             x += gap
         ys = [ctx["y_mid"]] if sec.tip == "usm_control" else ys_all[:sec.hat]
         ys = [y + sh.line.get((n, k), 0.0) for k, y in enumerate(ys, 1)]
-        blk = build_section(sec, x, ys, tags, dict(shifts, __scope__=f"bolum:{n}"), ctx)
+        sc = dict(shifts, __scope__=f"bolum:{n}")
+        blk = build_section(sec, x, ys, tags, sc, ctx)
+        if blocks and not gap:
+            clear = _tail(blocks[-1]) + _lead(blk)
+            if clear < MIN_JOIN:      # last valve of the previous section too close to our first one
+                links.append((x, x + MIN_JOIN - clear))
+                x += MIN_JOIN - clear
+                blk = build_section(sec, x, ys, tags, sc, ctx)
         blocks.append(blk)
         x += blk.width
     ex = M.exit_(cfg, x, tags, shifts, ctx)
@@ -124,15 +152,14 @@ def layout_main(cfg, tags, sh: Shifts | None = None) -> tuple[Station, list]:
 
 def layout(cfg) -> Station:
     """Whole station: main skid, front skid (boilers/pumps, fuel line) and their connections."""
-    dry, _ = layout_main(cfg, TagMap(cfg.tag))
-    dry_axes = {i.tag: i.axis for i in dry.instances}
-    if cfg.isitma:
-        dry_axes.update({f"Kazan-{i}": "y" for i in range(1, cfg.isitma["kazan"] + 1)})
-        dry_axes.update({f"Pompa-{i}": "x" for i in range(1, cfg.isitma["pompa"] + 1)})
-    if cfg.yakit:
-        dry_axes.update({t: "x" for t in cfg.yakit["slam_shut"]})
-        dry_axes.update({t: "x" for t in (cfg.yakit["vana"], cfg.yakit["bypass"], "Yakıt sayacı") if t})
-    sh = resolve_shifts(cfg, dry_axes)
+    if cfg.kaydir:
+        import dataclasses
+        dry = layout(dataclasses.replace(cfg, kaydir=[]))   # final tags and axes of every instance
+        dry_axes = {i.tag: i.axis for i in dry.instances}
+        dry_syms = {i.tag: i.sym for i in dry.instances}
+    else:
+        dry_axes, dry_syms = {}, {}
+    sh = resolve_shifts(cfg, dry_axes, dry_syms)
     tags = TagMap(cfg.tag)
     st, blocks = layout_main(cfg, tags, sh)
     shifts = sh.eq
@@ -140,11 +167,19 @@ def layout(cfg) -> Station:
     f0 = y_byp(cfg) + 4.0
     reg = next((b for b in blocks if b.hot_x is not None), None)
     parts = []
+    heat_dx = sh.front.get("isitma", (0.0, 0.0))[0]
+    fuel_dx, fuel_dy = sh.front.get("yakit", (0.0, 0.0))
+    if cfg.yakit and cfg.isitma and reg is not None:
+        # keep the fuel line right of the boiler block (short stations): push it out, the front skid widens
+        xs = F.heater_xs(x_first + heat_dx, cfg.isitma["kazan"])
+        reach = max(xs) + (F.PID_DX + F.HEATING_RIGHT if cfg.isitma["pid_uc_yollu"] else F.HEATING_RIGHT)
+        need = reach + F.FUEL_CLEAR - (x_last + fuel_dx + F.FUEL["down"])
+        if need > 0:
+            fuel_dx += need
     if cfg.yakit:
         # fuel tap: extend the outlet header down to the fuel row
-        fuel_dy = sh.front.get("yakit", (0.0, 0.0))[1]
         st.pipes.append(Pipe(((x_last, blocks[-1].gas_out.y0, M.PZ), (x_last, f0 + F.D_FUEL + fuel_dy, M.PZ)), 11))
-        parts.append(F.fuel(cfg, x_last, x_first, f0, tags, shifts, *sh.front.get("yakit", (0.0, 0.0))))
+        parts.append(F.fuel(cfg, x_last, x_first, f0, tags, shifts, fuel_dx, fuel_dy))
     if reg is not None and cfg.isitma:
         ys_reg = reg.ys
         parts.append(F.heating(cfg, x_first, f0, reg.hot_x, reg.cold_x, ys_reg, tags, shifts, bool(cfg.yakit),
@@ -154,7 +189,8 @@ def layout(cfg) -> Station:
         st.statics += part.statics
         st.pipes += part.pipes
     if parts:
-        st.skids.append((x_first + F.FRONT_X0, f0, x_last + F.FRONT_X1, f0 + F.D_FRONT_DEPTH))
+        st.skids.append((x_first + F.FRONT_X0, f0, x_last + max(0.0, fuel_dx) + F.FRONT_X1, f0 + F.D_FRONT_DEPTH))
+    _check_on_host(cfg, st, sh)
     tags.check(cfg.dosya_adi + ".toml")
     fit(st, cfg)
     from collections import Counter
@@ -204,3 +240,19 @@ def fit(st, cfg) -> float:
     iso.set_scene(first, *(tuple(cfg.orijin) if cfg.orijin else _centered(st, first)))
     st.scale = first
     return first
+
+
+def _check_on_host(cfg, st, sh) -> None:
+    """A shifted piece of equipment must still sit on a straight run of its own pipe (spec §5.3)."""
+    from config import ConfigError
+    runs = [(a, b) for p in st.pipes for a, b in zip(p.points, p.points[1:])]
+    for tag in sh.eq:
+        i = next(i for i in st.instances if i.tag == tag)
+        ok = False
+        for a, b in runs:
+            if i.axis == "x" and abs(a[1] - i.y) < 1e-6 and abs(b[1] - i.y) < 1e-6:
+                ok = ok or min(a[0], b[0]) + 1.0 <= i.x <= max(a[0], b[0]) - 1.0
+            if i.axis == "y" and abs(a[0] - i.x) < 1e-6 and abs(b[0] - i.x) < 1e-6:
+                ok = ok or min(a[1], b[1]) + 1.0 <= i.y <= max(a[1], b[1]) - 1.0
+        if not ok:
+            raise ConfigError(f"{cfg.dosya_adi}.toml: kaydir: {tag} bu kadar kaydırılınca borusunun dışına çıkıyor")

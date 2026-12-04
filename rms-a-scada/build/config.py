@@ -140,6 +140,8 @@ def parse_station(data: dict, name: str) -> StationConfig:
         opts = _table(name, f"bolum[{i}]", _SECTION[tip], rest)
         bolumler.append(Section(tip, opts.pop("hat"), opts))
     isitma = _table(name, "isitma", _ISITMA, data["isitma"]) if "isitma" in data else None
+    if sum(s.tip == "heating_regulation" for s in bolumler) > 1:
+        _err(name, "bolum", "yalnız bir heating_regulation bölümü desteklenir (diğerleri için tip = \"regulation\")")
     if any(s.tip == "heating_regulation" for s in bolumler) and isitma is None:
         _err(name, "isitma", "heating_regulation bölümü var ama [isitma] tablosu yok")
     yakit = _table(name, "yakit", _YAKIT, data["yakit"]) if "yakit" in data else None
