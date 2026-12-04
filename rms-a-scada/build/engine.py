@@ -182,8 +182,18 @@ def layout(cfg) -> Station:
             fuel_dx += need
     if cfg.yakit:
         # fuel tap: extend the outlet header down to the fuel row
-        st.pipes.append(Pipe(((x_tap, tap_blk.gas_out.y0, M.PZ), (x_tap, f0 + F.D_FUEL + fuel_dy, M.PZ)), 11))
-        parts.append(F.fuel(cfg, x_tap, x_first, f0, tags, shifts, fuel_dx, fuel_dy))
+        y_row = f0 + F.D_FUEL + fuel_dy
+        split_x = x_tap + fuel_dx + F.FUEL["split"]
+        if split_x > x_tap:
+            # the fuel block sits right of the tap: run behind it and enter past the slam-shut split,
+            # so gas passes the slam-shuts first
+            entry_x, y_route = split_x + F.ENTRY_PAST_SPLIT, f0 + F.D_FUEL_ROUTE + fuel_dy
+            st.pipes.append(Pipe(((x_tap, tap_blk.gas_out.y0, M.PZ), (x_tap, y_route, M.PZ)), 11))
+            st.pipes.append(Pipe(((x_tap, y_route, M.PZ), (entry_x, y_route, M.PZ), (entry_x, y_row, M.PZ)), 7, "fuel"))
+        else:
+            entry_x = None
+            st.pipes.append(Pipe(((x_tap, tap_blk.gas_out.y0, M.PZ), (x_tap, y_row, M.PZ)), 11))
+        parts.append(F.fuel(cfg, x_tap, x_first, f0, tags, shifts, fuel_dx, fuel_dy, entry_x))
     if reg is not None and cfg.isitma:
         ys_reg = reg.ys
         parts.append(F.heating(cfg, x_first, f0, reg.hot_x, reg.cold_x, ys_reg, tags, shifts, bool(cfg.yakit),
@@ -193,7 +203,8 @@ def layout(cfg) -> Station:
         st.statics += part.statics
         st.pipes += part.pipes
     if parts:
-        st.skids.append((x_first + F.FRONT_X0, f0, max(x_last, x_tap + fuel_dx) + F.FRONT_X1, f0 + F.D_FRONT_DEPTH))
+        right = max(x_last + F.FRONT_X1, x_tap + fuel_dx + F.FRONT_X1, x_tap + fuel_dx + F.FUEL["split"] + F.ENTRY_PAST_SPLIT + 1.5)
+        st.skids.append((x_first + F.FRONT_X0, f0, right, f0 + F.D_FRONT_DEPTH))
     _check_on_host(cfg, st, sh)
     tags.check(cfg.dosya_adi + ".toml")
     fit(st, cfg)

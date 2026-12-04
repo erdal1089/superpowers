@@ -130,7 +130,7 @@ def test_fuel_tap_after_section():
     st = ok(c)
     _, blocks = engine.layout_main(c, __import__("tags").TagMap({}), engine.Shifts())
     x_tap, x_last = blocks[1].gas_out.x, blocks[-1].gas_out.x
-    f_row = engine.y_byp(c) + 4.0 + 8.0
+    f_row = engine.y_byp(c) + 4.0 + 2.0     # tap reaches the front skid (route row or fuel row)
     verticals = [p for p in st.pipes if p.kind == "gas" and p.points[0][0] == p.points[-1][0]
                  and max(p.points[0][1], p.points[-1][1]) >= f_row - 1e-6]
     assert [p.points[0][0] for p in verticals] == [x_tap]
@@ -152,3 +152,17 @@ def test_pump_collector_when_fewer_pumps():
     assert any(all(any(lo <= h.x <= hi for lo, hi in segs) for h in heaters) for segs in collectors.values())
     # and no boiler outlet runs straight to the corridor header any more
     assert not any(p.points[0][0] == h.x and p.points[-1][1] == y_hdr for p in hot for h in heaters)
+
+
+def test_fuel_from_mid_header_enters_through_slam_shuts():
+    c = config.load_station(__import__("pathlib").Path(__file__).resolve().parents[1] / "stations" / "euas-doga.toml")
+    st = ok(c)
+    t = tags(st)
+    y_row = t["710"].y
+    x_slam = max(t["761B-SS"].x, t["762B-SS"].x)
+    fuel = [p for p in st.pipes if p.kind in ("fuel", "gas")]
+    # nothing reaches the fuel row between the meter side and the slam-shuts except the slam loop itself:
+    # the tap must arrive on the row only at or beyond the slam-shut split (right of the slam-shuts)
+    arrivals = [b for p in fuel for a, b in zip(p.points, p.points[1:])
+                if a[0] == b[0] and a[1] != b[1] and abs(b[1] - y_row) < 1e-6 and a[1] < y_row - 4.0]
+    assert arrivals and all(b[0] > x_slam for b in arrivals), arrivals

@@ -246,22 +246,62 @@ def _index_head(z0, axis):
     return s
 
 
+def _surf(axis, r, u, deg):
+    """Point on a horizontal cylinder's surface; deg = angle from the viewer-facing side (+v) towards the top."""
+    import math
+    a = math.radians(deg)
+    return P(*W(u, r * math.cos(a), r * math.sin(a), axis))
+
+
+def _face(axis, r, u0, u1, d0, d1):
+    """Patch on the cylinder surface between angles d0..d1 (degrees) — faces the viewer for 10..80."""
+    return [_surf(axis, r, u0, d1), _surf(axis, r, u1, d1), _surf(axis, r, u1, d0), _surf(axis, r, u0, d0)]
+
+
+def _seg(axis, r, u0, d0, u1, d1, colour="#eef3f6", width=1.1):
+    a, b = _surf(axis, r, u0, d0), _surf(axis, r, u1, d1)
+    return f'<line x1="{f(a[0])}" y1="{f(a[1])}" x2="{f(b[0])}" y2="{f(b[1])}" stroke="{colour}" stroke-width="{width}" stroke-linecap="round"/>'
+
+
+def _counter_head(z0, axis):
+    """Mechanical counter / display head: steel neck, box with a white face and a dark digit strip."""
+    s = vcyl(0, 0, 0.6, z0 - 0.6, 0.2, dome=False)
+    s += box(-0.62, -0.5, 0.62, 0.5, z0, z0 + 0.95, T["s1"], T["s3"], T["s2"], T["edge"])
+    face = [P(0.62, -0.38, z0 + 0.82), P(0.62, 0.38, z0 + 0.82), P(0.62, 0.38, z0 + 0.13), P(0.62, -0.38, z0 + 0.13)]
+    s += poly(face, "#f4f6f8", T["s3"], 0.6)
+    strip = [P(0.62, -0.3, z0 + 0.62), P(0.62, 0.3, z0 + 0.62), P(0.62, 0.3, z0 + 0.36), P(0.62, -0.3, z0 + 0.36)]
+    s += poly(strip, T["lcd"])
+    return s
+
+
 def _turbine_meter(state, axis):
+    """Turbine meter: coloured body with a dark window showing the helical rotor, counter head on top."""
+    r = 0.72
     s = _stubs(axis, 1.7) + _flanges(axis, 1.35, 0.85)
-    s += _body_cyl(state, -1.25, 1.25, 0.72, axis)
-    s += _index_head(1.0, axis)
+    s += _body_cyl(state, -1.25, 1.25, r, axis)
+    s += poly(_face(axis, r, -0.75, 0.75, 8, 82), "#151b21", T["s3"], 0.8)
+    for k in range(6):                                  # helical rotor blades seen through the window
+        u = -0.66 + k * 0.24
+        s += _seg(axis, r, u, 14, u + 0.2, 76, "#c9d3dc", 1.1)
+    s += _seg(axis, r, -0.7, 45, 0.7, 45, "#8f9aa5", 0.8)       # shaft
+    s += _counter_head(1.0, axis)
     return s
 
 
 def _usm(state, axis):
+    """Ultrasonic meter: coloured body with crossing acoustic paths, transducer bosses, display head."""
+    r = 0.72
     s = _stubs(axis, 2.2) + _flanges(axis, 1.85, 0.85)
-    s += _body_cyl(state, -1.75, 1.75, 0.7, axis)
-    for u in (-0.9, 0.9):
-        for v in (-0.62, 0.62):
-            a = P(*W(u, v, 0.35, axis))
-            b = P(*W(u + (0.25 if u > 0 else -0.25), v * 1.5, 0.55, axis))
-            s += tube(a, b, 4.5, TONES["steel"], "round")
-    s += _index_head(1.05, axis)
+    s += _body_cyl(state, -1.75, 1.75, r, axis)
+    for d0, d1 in ((10, 80), (80, 10)):                 # crossing acoustic paths
+        s += _seg(axis, r, -1.1, d0, 1.1, d1, "#f2f6f8", 1.4)
+    for u, d in ((-1.1, 10), (1.1, 80), (-1.1, 80), (1.1, 10)):   # transducer ports
+        X, Y = _surf(axis, r, u, d)
+        s += f'<circle cx="{f(X)}" cy="{f(Y)}" r="2.1" fill="{T["s1"]}" stroke="{T["s3"]}" stroke-width="0.7"/>'
+    for u in (-1.1, 1.1):                               # transducer housings on top
+        x_, y_, _ = W(u, 0, 0, axis)
+        s += vcyl(x_, y_, 0.55, 0.35, 0.16, dome=False)
+    s += _counter_head(1.05, axis)
     return s
 
 
@@ -327,18 +367,18 @@ def _proportional_valve(state, axis):
 
 
 def _orifice_meter(state, axis):
-    """Orifice plate between a pair of thick flanges (coloured carrier), DP manifold with transmitter."""
-    s = _stubs(axis, 1.6)
-    for u in (-0.32, 0.32):
-        s += hcyl(u - 0.16, u + 0.16, 0.0, 0.0, 0.95, axis, state or "steel")
-    s += flange(*W(-0.55, 0, 0, axis), axis, 0.7) + flange(*W(0.55, 0, 0, axis), axis, 0.7)
-    for u in (-0.32, 0.32):                       # impulse taps up to the manifold
-        x_, y_, _ = W(u, 0, 0, axis)
-        s += vcyl(x_, y_, 0.9, 0.7, 0.08, dome=False)
-    x0, y0, _ = W(-0.6, -0.3, 0, axis)
-    x1, y1, _ = W(0.6, 0.3, 0, axis)
-    s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), 1.6, 2.0, T["s1"], T["s3"], T["s2"], T["edge"])
-    s += statics._head(0, 0, 2.0, None)
+    """Orifice meter: coloured meter run, orifice flange pair in the middle, DP transmitter box on a stem."""
+    r = 0.62
+    s = _stubs(axis, 1.75) + _flanges(axis, 1.45, 0.78)
+    s += _body_cyl(state, -1.4, -0.22, r, axis) + _body_cyl(state, 0.22, 1.4, r, axis)
+    for u in (-0.13, 0.13):                             # orifice flanges with the plate between
+        s += flange(*W(u, 0, 0, axis), axis, 0.8)
+    X, Y = P(*W(0, 0, 0, axis))
+    s += end_ellipse(X, Y, 0.82, axis, "none", "#20262c", 1.2)
+    s += vcyl(0, 0, 0.9, 0.55, 0.09, dome=False)        # impulse stem
+    s += box(-0.55, -0.42, 0.55, 0.42, 1.45, 2.25, T["s1"], T["s3"], T["s2"], T["edge"])
+    face = [P(0.55, -0.3, 2.1), P(0.55, 0.3, 2.1), P(0.55, 0.3, 1.65), P(0.55, -0.3, 1.65)]
+    s += poly(face, T["lcd"])
     return s
 
 

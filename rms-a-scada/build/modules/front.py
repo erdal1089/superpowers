@@ -16,6 +16,7 @@ HEATING_RIGHT, FUEL_CLEAR = 6.5, 2.0   # boiler block's right reach past the las
 FUEL = dict(split=-6.5, ss=-10.5, join=-15.0, fm=-19.5, pt=-23.2, tt=-26.2, valve=-30.5,
             byp1=-16.0, byp_valve=-25.5, byp0=-34.5, down=-48.5)
 FRONT_X0, FRONT_X1 = -12.0, -5.5     # front skid: first header + X0 .. last header + X1
+D_FUEL_ROUTE, ENTRY_PAST_SPLIT = 2.0, 2.5   # tap route row (behind the fuel rows) and entry point past the split
 VALVE2_PITCH = 6.5
 
 
@@ -78,7 +79,7 @@ def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel, dx
     return blk
 
 
-def fuel(cfg, x_last, x_first, f0, tags, shifts, dx=0.0, dy=0.0) -> Block:
+def fuel(cfg, x_last, x_first, f0, tags, shifts, dx=0.0, dy=0.0, entry_x=None) -> Block:
     """dx/dy (kaydir "yakit") move the fuel equipment; the tap stays on the outlet header."""
     g, blk, y = FUEL, Block(), f0 + D_FUEL + dy
     f0 = f0 + dy
@@ -88,7 +89,7 @@ def fuel(cfg, x_last, x_first, f0, tags, shifts, dx=0.0, dy=0.0) -> Block:
     X = lambda k: x_last + dx + g[k] - (extra if k in shifted else 0.0)
     P = blk.pipes.append
     slams = cfg.yakit["slam_shut"]
-    P(Pipe(((x_last, y, PZ), (X("split"), y, PZ)), 7, "fuel"))
+    P(Pipe((((entry_x if entry_x is not None else x_last), y, PZ), (X("split"), y, PZ)), 7, "fuel"))
     rows = [f0 + D_FUEL_A, f0 + D_FUEL_B][:len(slams)] if len(slams) == 2 else ([y] if slams else [])
     for yb, tag in zip(rows, slams):
         if yb != y:
