@@ -1,6 +1,8 @@
 # Gölbaşı RMS-A — mevcut izometrik çizimin tanımı
 istasyon = "GOLBASI RMS-A"
 dosya_adi = "golbasi"
+olcek = 9.4
+orijin = [740, 100]      # Reliance'ta yerleştirilmiş ekranla aynı kalsın diye sabit
 
 [giris]
 vana = "201A"

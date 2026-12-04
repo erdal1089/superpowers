@@ -7,7 +7,7 @@ _LABEL = {"open": "Açık / çalışıyor", "transit": "Ara durum", "closed": "K
           "fault": "Arıza", "unknown": "Sinyal yok"}
 
 
-def write(out_dir: Path, rows) -> None:
+def write(out_dir: Path, rows, sym_dir: str = "symbols/") -> None:
     data = [{"tag": r["tag"], "files": r["files"].split("|"), "x": r["x"], "y": r["y"], "w": r["w"], "h": r["h"]}
             for r in rows]
     btns = "".join(f'<button type="button" data-s="{k}">{v}</button>' for k, v in _LABEL.items())
@@ -27,13 +27,14 @@ button:hover{{background:#27313b}}
 <div id="tip"></div>
 <script>
 const rows = {json.dumps(data, ensure_ascii=False)};
+const SYM = {json.dumps(sym_dir)};
 const stage = document.getElementById('stage'), tip = document.getElementById('tip');
 const imgs = rows.map(r => {{
   const im = document.createElement('img');
   im.className = 's'; im.style.left = r.x + 'px'; im.style.top = r.y + 'px';
   im.width = r.w; im.height = r.h; im.alt = r.tag; im.dataset.i = 0;
-  im.src = 'symbols/' + r.files[0];
-  im.onclick = () => {{ const i = (+im.dataset.i + 1) % r.files.length; im.dataset.i = i; im.src = 'symbols/' + r.files[i]; }};
+  im.src = SYM + r.files[0];
+  im.onclick = () => {{ const i = (+im.dataset.i + 1) % r.files.length; im.dataset.i = i; im.src = SYM + r.files[i]; }};
   im.onmousemove = e => {{ tip.style.display = 'block'; tip.style.left = e.clientX + 12 + 'px'; tip.style.top = e.clientY + 12 + 'px';
     tip.textContent = r.tag + ' — ' + r.files[+im.dataset.i]; }};
   im.onmouseleave = () => tip.style.display = 'none';
@@ -42,8 +43,9 @@ const imgs = rows.map(r => {{
 document.querySelectorAll('button[data-s]').forEach(b => b.onclick = () => imgs.forEach(([im, r]) => {{
   const i = r.files.findIndex(f => f.endsWith('__' + b.dataset.s + '.png'));
   const j = i >= 0 ? i : r.files.findIndex(f => f.endsWith('__unknown.png'));
-  im.dataset.i = j; im.src = 'symbols/' + r.files[j];
+  im.dataset.i = j; im.src = SYM + r.files[j];
 }}));
 </script></body></html>
 """
+    Path(out_dir).mkdir(parents=True, exist_ok=True)
     (Path(out_dir) / "preview.html").write_text(html, encoding="utf-8")

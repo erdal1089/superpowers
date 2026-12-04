@@ -1,0 +1,42 @@
+# Silivri — 2 hatlı, istasyona özel tag serisi (210/310/510…)
+istasyon = "SILIVRI RMS-A"
+dosya_adi = "silivri"
+
+[giris]
+vana = "210"
+
+[[bolum]]
+tip = "filter"
+hat = 2
+
+[[bolum]]
+tip = "metering"
+hat = 2
+
+[[bolum]]
+tip = "heating_regulation"
+hat = 2
+
+[cikis]
+vana = "220"
+psv = "608A"
+basinc_anahtari = ["PAHH 600A", "PAHH 600B"]
+
+[isitma]
+kazan = 2
+pompa = 2
+
+[yakit]
+slam_shut = ["762-A SS", "762-B SS"]
+vana = "710"             # eski ekranda "610" yazıyor ama regülasyon hattı 610 ile çakışıyor; sahada kontrol edin
+bypass = "330"
+
+[tag]
+"301B" = "310"
+"302B" = "320"
+"501B" = "510"
+"502B" = "520"
+"601R" = "510R"
+"602R" = "520R"
+"601B" = "610"
+"602B" = "620"

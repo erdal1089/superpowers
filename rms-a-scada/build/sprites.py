@@ -44,11 +44,15 @@ def transmitter_rows(st) -> list[dict]:
     return rows
 
 
-def write_placement(rows, path) -> None:
+def write_placement(rows, path, symbol_set: str | None = None) -> None:
+    """symbol_set (e.g. "9.4") adds a 'set' column: the files live in out/semboller/<set>/."""
+    from pathlib import Path
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    fields = ["tag", "symbol", "files", "x", "y", "w", "h"] + (["set"] if symbol_set else [])
     with open(path, "w", encoding="utf-8", newline="") as fh:
-        wr = csv.DictWriter(fh, fieldnames=["tag", "symbol", "files", "x", "y", "w", "h"], delimiter=";")
+        wr = csv.DictWriter(fh, fieldnames=fields, delimiter=";")
         wr.writeheader()
-        wr.writerows(rows)
+        wr.writerows([dict(r, set=symbol_set) if symbol_set else r for r in rows])
 
 
 def sprite_svg(sym: str, axis: str, state) -> str:
@@ -64,4 +68,14 @@ def symbol_svgs(st) -> dict[str, str]:
     for sym, axis in sorted(used):
         for s in symbols.SYMBOLS[sym]:
             out[f"{file_stem(sym, axis)}__{s}"] = sprite_svg(sym, axis, s)
+    return out
+
+
+def all_symbol_svgs() -> dict[str, str]:
+    """Every symbol, both axes, every state — one shared set per scale."""
+    out = {}
+    for sym, states in symbols.SYMBOLS.items():
+        for axis in ("x", "y"):
+            for s in states:
+                out[f"{file_stem(sym, axis)}__{s}"] = sprite_svg(sym, axis, s)
     return out

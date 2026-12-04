@@ -180,7 +180,7 @@ def _centered(st, scale) -> tuple[float, float]:
 
 def fit(st, cfg) -> float:
     """Pick the largest supported scale whose sprites fit without overlap; set the projection.
-    9.4 is tried first at the default origin, so existing stations (Gölbaşı) keep their exact pixels."""
+    The station is centred unless the TOML pins `orijin` (Gölbaşı does, to keep its placed screen)."""
     import iso
     from config import ConfigError
     from layout import check
@@ -189,8 +189,7 @@ def fit(st, cfg) -> float:
     scales = [cfg.olcek] if cfg.olcek is not None else list(iso.SCALES)
     last = None
     for scale in scales:
-        tries = [iso.DEFAULT[1:]] if scale == iso.DEFAULT[0] else []
-        tries.append(_centered(st, scale))
+        tries = [tuple(cfg.orijin)] if cfg.orijin else [_centered(st, scale)]
         for ox, oy in tries:
             iso.set_scene(scale, ox, oy)
             try:
@@ -202,6 +201,6 @@ def fit(st, cfg) -> float:
             return scale
     # nothing fits: keep the largest scale so the drawing can still be inspected; check() reports why
     first = scales[0]
-    iso.set_scene(first, *(iso.DEFAULT[1:] if first == iso.DEFAULT[0] else _centered(st, first)))
+    iso.set_scene(first, *(tuple(cfg.orijin) if cfg.orijin else _centered(st, first)))
     st.scale = first
     return first

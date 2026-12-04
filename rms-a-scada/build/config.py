@@ -29,6 +29,7 @@ class StationConfig:
     tag: dict = field(default_factory=dict)
     kaydir: list = field(default_factory=list)
     olcek: float | None = None
+    orijin: list | None = None      # [x, y] px of the world origin; pins an already-placed screen
 
 
 SECTION_TYPES = ("filter", "usm_control", "metering", "heating_regulation", "regulation")
@@ -67,7 +68,7 @@ _ISITMA = {"kazan": (_int(1, 4), 3), "pompa": (_int(1, 3), 3), "pid_uc_yollu": (
 _YAKIT = {"slam_shut": (_list(0, 2), DEFAULT_SLAMS), "sayac": ("bool", True), "vana": ("str", "710"), "bypass": ("str", "700")}
 _ARA_PSV = {"sonra": (_int(1, 99), REQ), "tag": ("str", REQ)}
 _KAYDIR = {"hedef": ("str", REQ), "dx": ("num", 0.0), "dy": ("num", 0.0)}
-_TOP = {"istasyon", "dosya_adi", "olcek", "giris", "bolum", "ara_psv", "cikis", "isitma", "yakit", "tag", "kaydir"}
+_TOP = {"istasyon", "dosya_adi", "olcek", "orijin", "giris", "bolum", "ara_psv", "cikis", "isitma", "yakit", "tag", "kaydir"}
 
 
 def _err(name, path, msg):
@@ -152,6 +153,12 @@ def parse_station(data: dict, name: str) -> StationConfig:
     olcek = data.get("olcek")
     if olcek is not None:
         olcek = _value(name, "olcek", "num", olcek)
+    orijin = data.get("orijin")
+    if orijin is not None:
+        if not (isinstance(orijin, list) and len(orijin) == 2
+                and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in orijin)):
+            _err(name, "orijin", "[x, y] biçiminde iki sayı olmalı")
+        orijin = [float(v) for v in orijin]
     return StationConfig(
         istasyon=data["istasyon"], dosya_adi=data["dosya_adi"],
         giris=_table(name, "giris", _GIRIS, data.get("giris", {})),
@@ -159,7 +166,7 @@ def parse_station(data: dict, name: str) -> StationConfig:
         cikis=_table(name, "cikis", _CIKIS, data.get("cikis", {})),
         isitma=isitma, yakit=yakit, tag=dict(tag),
         kaydir=[_table(name, f"kaydir[{i}]", _KAYDIR, k) for i, k in enumerate(data.get("kaydir", []), 1)],
-        olcek=olcek)
+        olcek=olcek, orijin=orijin)
 
 
 def load_station(path) -> StationConfig:

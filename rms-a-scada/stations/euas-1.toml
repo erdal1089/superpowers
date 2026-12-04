@@ -1,0 +1,40 @@
+# EÜAŞ-1 RMS 300 — USM + 511 bypass, PAY/CHECK, 50xC vanaları, hat başına PSV, PID üç yollu vana
+istasyon = "EUAS-1 RMS 300 A"
+dosya_adi = "euas-1"
+
+[giris]
+vana = "201A"
+
+[[bolum]]
+tip = "filter"
+hat = 3
+
+[[bolum]]
+tip = "usm_control"
+bypass = { vana = "511" }
+
+[[bolum]]
+tip = "metering"
+hat = 3
+pay_check = true
+c_vanasi = true
+
+[[bolum]]
+tip = "heating_regulation"
+hat = 3
+psv = "hat_basina"
+
+[cikis]
+vana = "211A"
+psv = ""
+basinc_anahtari = ["PAH 608", "PAHH 211A", "PAHH 211B"]
+
+[isitma]
+kazan = 3
+pompa = 3
+pid_uc_yollu = true
+
+[yakit]
+slam_shut = ["761B-SS", "762B-SS"]
+vana = "710"
+bypass = "700"

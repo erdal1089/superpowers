@@ -1,0 +1,38 @@
+# Esenyurt-2 RMS/A — filtre → ısıtma+regülasyon → ölçüm (PAY/CHECK, akış kontrol vanası) → çıkış
+istasyon = "ESENYURT-2 RMS/A"
+dosya_adi = "esenyurt-2"
+
+[giris]
+vana = "201A"
+
+[[bolum]]
+tip = "filter"
+hat = 3
+
+[[bolum]]
+tip = "heating_regulation"
+hat = 3
+
+[[bolum]]
+tip = "metering"
+hat = 3
+pay_check = true
+akis_kontrol_vanasi = true
+
+[[ara_psv]]              # regülasyon ile ölçüm arasındaki header'dan inen PSV
+sonra = 2
+tag = "PSV-608A"
+
+[cikis]
+vana = "211A"
+psv = ""                 # PSV ara header'da
+basinc_anahtari = ["PAH 608", "PAHH 211A", "PAHH 211B"]
+
+[isitma]
+kazan = 3
+pompa = 3
+
+[yakit]
+slam_shut = []           # bu istasyonda yakıt hattı slam-shut'ı yok
+vana = "710"
+bypass = "700"

@@ -15,11 +15,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture(scope="module")
-def out(tmp_path_factory):
+def built(tmp_path_factory):
     d = tmp_path_factory.mktemp("out")
-    r = subprocess.run([sys.executable, str(ROOT / "build" / "build.py"), "--out", str(d)],
-                       capture_output=True, text=True)
-    assert r.returncode == 0, r.stderr
+    r = subprocess.run([sys.executable, str(ROOT / "build" / "build.py"), str(ROOT / "stations" / "golbasi.toml"),
+                        "--out", str(d)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr + r.stdout
+    return d
+
+
+@pytest.fixture(scope="module")
+def out(built):
+    """Gölbaşı station folder, with its symbol set reachable as out / 'symbols'."""
+    d = built / "golbasi"
+    link = d / "symbols"
+    if not link.exists():
+        link.symlink_to(built / "semboller" / "9.4", target_is_directory=True)
     return d
 
 
@@ -78,7 +88,7 @@ def test_build_outputs(out):
         for fn in r["files"].split("|"):
             assert (out / "symbols" / fn).exists(), fn
     html = (out / "preview.html").read_text(encoding="utf-8")
-    assert "background.png" in html and "symbols/" in html
+    assert "background.png" in html and "semboller/" in html
 
 
 def test_composite_matches_truth(out, tmp_path):
@@ -97,3 +107,26 @@ def test_composite_matches_truth(out, tmp_path):
     worst = ImageChops.lighter(ImageChops.lighter(r, g), b)
     bad = worst.point(lambda v: 255 if v > 60 else 0).histogram()[255]
     assert bad <= 40, bad
+
+
+def test_cli_single(built):
+    d = built / "golbasi"
+    for f in ("background.png", "placement.csv", "placement_transmitters.csv", "preview.html"):
+        assert (d / f).exists(), f
+    assert list((built / "semboller" / "9.4").glob("*.png"))
+    rows = list(csv.DictReader((d / "placement.csv").open(encoding="utf-8"), delimiter=";"))
+    assert {r["set"] for r in rows} == {"9.4"}
+    assert "../semboller/9.4/" in (d / "preview.html").read_text(encoding="utf-8")
+
+
+def test_cli_all_continues_on_error(tmp_path):
+    import shutil
+    sd = tmp_path / "stations"
+    sd.mkdir()
+    shutil.copy(ROOT / "stations" / "golbasi.toml", sd / "golbasi.toml")
+    (sd / "bozuk.toml").write_text('istasyon = "X"\ndosya_adi = "bozuk"\n[[bolum]]\ntip = "boiler"\n', encoding="utf-8")
+    r = subprocess.run([sys.executable, str(ROOT / "build" / "build.py"), "--hepsi", "--stations", str(sd),
+                        "--out", str(tmp_path / "o")], capture_output=True, text=True)
+    assert r.returncode == 1
+    assert (tmp_path / "o" / "golbasi" / "background.png").exists()
+    assert "bozuk.toml" in r.stdout + r.stderr

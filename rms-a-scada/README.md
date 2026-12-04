@@ -1,32 +1,113 @@
 # RMS-A izometrik SCADA görselleri
 
-Reliance SCADA'daki RMS-A genel görünüm ekranı için izometrik arka plan, durum sembolleri ve yerleşim listesi üretir.
+Reliance SCADA'daki RMS-A genel görünüm ekranları için izometrik arka plan, durum sembolleri ve yerleşim listesi üretir. Her istasyon `stations/` altındaki bir TOML dosyasıyla tarif edilir; ekipmanlar ve borular otomatik yerleştirilir.
+
+## Gereksinimler
+
+- Python 3.11+ (ek paket yok; testler için `pytest` ve `Pillow`)
+- Node.js ve Node `playwright` paketi (Chromium ile SVG → PNG dönüşümü ve sembol kutusu ölçümü için)
 
 ## Üretmek
 
 ```bash
-python rms-a-scada/build/build.py
+python rms-a-scada/build/build.py rms-a-scada/stations/golbasi.toml
 ```
 
-Çıktılar `rms-a-scada/out/` altına yazılır:
+```bash
+python rms-a-scada/build/build.py --hepsi
+```
 
-| Dosya | Ne |
+Biri hatalıysa diğerleri yine üretilir; sonda özet yazılır, çıkış kodu 1 olur.
+
+| Çıktı | Ne |
 |---|---|
-| `background.png`, `background@2x.png` | 1740×900 arka plan (yazı yok) |
-| `symbols/<sembol>__<durum>.png` (+`@2x`) | Durum başına şeffaf sembol. `_y` ekli olanlar y yönündeki örnekler |
-| `placement.csv` | `tag;symbol;files;x;y;w;h` — her ekipman örneği için konum (px, mimiğin sol üstüne göre) |
-| `preview.html` | Arka plan + semboller yerinde; sembole tıklayınca durum değişir |
+| `out/<istasyon>/background.png` (+`@2x`) | 1740×900 arka plan (yazı yok) |
+| `out/<istasyon>/placement.csv` | `tag;symbol;files;x;y;w;h;set` — her ekipman için konum ve kullanılacak sembol seti |
+| `out/<istasyon>/placement_transmitters.csv` | İsteğe bağlı PT/TT durum resimleri için konumlar |
+| `out/<istasyon>/preview.html` | Arka plan + semboller; sembole tıklayınca durum değişir |
+| `out/semboller/<ölçek>/*.png` (+`@2x`) | Durum sembolleri; aynı ölçekteki istasyonlar paylaşır |
+
+## İstasyon tanımı (TOML)
+
+```toml
+istasyon = "ESENYURT-2 RMS/A"
+dosya_adi = "esenyurt-2"          # çıktı klasörü
+# olcek = 8.5                     # 9.4 | 8.5 | 7.6 — verilmezse sığan en büyüğü seçilir
+# orijin = [740, 100]             # yerleşimi sabitlemek için (Reliance'ta yerleştirilmiş ekranlar)
+
+[giris]
+vana = "201A"                     # pt = true, tt = true varsayılan
+
+[[bolum]]                         # sıra = soldan sağa sıra
+tip = "filter"                    # filter | usm_control | metering | heating_regulation | regulation
+hat = 3                           # 1–4
+# a_vanasi = true, pdt = true
+
+[[bolum]]
+tip = "usm_control"               # tek hat: 504A – USM – PT/TT – 504B
+bypass = { vana = "511" }         # bu bölümü atlayan bypass hattı (her bölümde kullanılabilir)
+
+[[bolum]]
+tip = "metering"
+hat = 3
+sayac = "turbin"                  # turbin | usm | rotary
+pay_check = true                  # ikinci PT/TT seti
+akis_kontrol_vanasi = true        # FCV-50x
+c_vanasi = false                  # 50xC
+
+[[bolum]]
+tip = "heating_regulation"
+hat = 3
+psv = "hat_basina"                # yok | hat_basina (608A/B/C)
+
+[[ara_psv]]                       # iki bölüm arasındaki header'dan inen PSV
+sonra = 2
+tag = "PSV-608A"
+
+[cikis]
+vana = "211A"
+psv = "608A"                      # emniyet kolunun ilk elemanı; "" = yok
+basinc_anahtari = ["PAH 608", "PAHH 211A", "PAHH 211B"]
+
+[isitma]                          # heating_regulation varsa zorunlu
+kazan = 3                         # 1–4
+pompa = 3                         # 1–3
+pid_uc_yollu = false              # PID-3YV üç yollu vana
+
+[yakit]
+slam_shut = ["761B-SS", "762B-SS"]  # [] = yok
+sayac = true
+vana = "710"                        # "" = yok
+bypass = "700"                      # "" = yok
+
+[tag]                             # varsayılan tag → istasyon tag'i
+"301B" = "310"
+"bolum:2/504A" = "505A"           # yalnız 2. bölümdeki 504A
+
+[[kaydir]]
+hedef = "602R"                    # ekipman: yalnız üstünde durduğu hat boyunca (dx veya dy)
+dx = 1.5
+[[kaydir]]
+hedef = "bolum:3/hat:2"           # bir hattın tamamı (dy)
+dy = 1.0
+[[kaydir]]
+hedef = "bolum:2"                 # bölüm ve sonrası (dx) — araya boşluk açar
+dx = 3.0
+# hedef = "isitma" / "yakit"       # ön kaide blokları (dx, dy)
+```
+
+Hatalı bir tanımda (bilinmeyen anahtar, aralık dışı değer, var olmayan `kaydir` hedefi, aynı tag'in iki ekipmanda olması, üst üste binen semboller) komut dosya adını ve yeri söyleyen Türkçe bir hata verir.
+
+Örnek istasyonlar: `golbasi.toml`, `esenyurt-2.toml`, `silivri.toml`, `euas-1.toml`.
 
 ## Reliance'a yerleştirme
 
 1. `background.png`'yi mimiğin (0,0) noktasına 1740×900 olarak koy.
-2. `placement.csv`'deki her satır için bir resim nesnesi ekle: sol üst köşe `x,y`, boyut `w×h`.
-3. `files` sütunundaki dosyaları tag değerine göre seç (open yeşil, transit sarı, closed kırmızı, fault mor, unknown gri; PSV ve basınç anahtarlarında open = normal, closed = alarm).
+2. `placement.csv`'deki her satır için bir resim nesnesi ekle: sol üst köşe `x,y`, boyut `w×h`, dosyalar `out/semboller/<set>/` altında.
+3. `files` sütunundaki dosyaları tag değerine göre seç: open yeşil, transit sarı, closed kırmızı, fault mor, unknown gri. PSV ve basınç anahtarlarında open = normal, closed = alarm.
 
-Semboller arka planla aynı açı ve ölçekte çizildi; aynı sembolün tüm durum dosyaları aynı boyutta, birbirinin yerine konduğunda kayma olmaz.
+## Geliştirme
 
-## Değiştirmek
-
-- Ekipman yerleri ve hat sayıları: `build/layout.py` (`station(n_filters, n_meter_lines, n_reg_lines, n_heaters)`).
-- Renkler: `build/style.py`. Sembol çizimleri: `build/symbols.py`, gri ekipmanlar: `build/statics.py`.
-- Testler: `cd rms-a-scada && python -m pytest`.
+- Testler: `cd rms-a-scada && python -m pytest`
+- Bir sembolün çizimini değiştirdikten sonra kutuları yeniden ölç: `python rms-a-scada/build/measure_boxes.py`
+- Yeni bölüm tipi: `build/modules/main.py` içine bir üretici ve `config.py` şemasına bir giriş.

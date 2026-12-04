@@ -20,7 +20,7 @@ def wide():
             o.update(pay_check=True, akis_kontrol_vanasi=True, c_vanasi=True)
         secs.append(config.Section(s.tip, 1 if s.tip == "usm_control" else 4, o))
     return dataclasses.replace(c, bolumler=secs, tag={"bolum:2/504A": "505A", "bolum:2/504B": "505B"},
-                               isitma=dict(c.isitma, kazan=4))
+                               isitma=dict(c.isitma, kazan=4), olcek=None, orijin=None)
 
 
 def test_golbasi_keeps_9_4():
@@ -60,3 +60,16 @@ def test_boxes_per_scale():
     iso.set_scene(7.6, 700.0, 100.0)
     small = symbols.local_box("valve_manual", "x")
     assert small[2] < big[2] and small[3] < big[3]
+
+
+def test_small_station_is_centred():
+    import iso
+    c = config.load_station(__import__("pathlib").Path(__file__).resolve().parents[1] / "stations" / "silivri.toml")
+    st = engine.layout(c)
+    assert st.scale == 9.4 and (iso.OX, iso.OY) != (740.0, 100.0)
+
+
+def test_origin_pins_placement():
+    import iso
+    engine.layout(dataclasses.replace(golbasi(), orijin=[700.0, 120.0]))
+    assert (iso.OX, iso.OY) == (700.0, 120.0)
