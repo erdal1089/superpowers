@@ -1,0 +1,75 @@
+"""Front skid: boilers + circulation pumps (left) and the fuel-gas line (right).
+Positions are relative to the first and last gas headers, rows relative to the front skid edge f0."""
+
+from layout import Instance, Pipe, Static
+from modules import Block
+from modules.main import PZ, WZ_COLD, WZ_HOT, _inst
+from symbols import HEATER_BURNER, HEATER_HALF, HEATER_R, HEATER_Z
+
+# rows (offsets from f0 = bypass line + 4)
+D_HOT_HDR, D_COLD_HDR, D_PUMP, D_HEATER = -1.0, 0.8, 3.0, 14.0
+D_FUEL, D_FUEL_A, D_FUEL_B, D_FUEL_BYP, D_FUEL_HDR, D_FRONT_DEPTH = 8.0, 5.0, 11.5, 14.5, 22.0, 24.0
+HEATER_DX, HEATER_DX0, PUMP_DX = 15.0, 2.0, 13.0          # heater x0 relative to the first header
+# fuel line x offsets relative to the last (outlet) header; fuel flows -x
+FUEL = dict(split=-6.5, ss=-10.5, join=-15.0, fm=-19.5, pt=-23.2, tt=-26.2, valve=-30.5,
+            byp1=-16.0, byp_valve=-25.5, byp0=-34.5, down=-48.5)
+FRONT_X0, FRONT_X1 = -12.0, -5.5     # front skid: first header + X0 .. last header + X1
+
+
+def heater_xs(x_first, n):
+    return [x_first + HEATER_DX0 + HEATER_DX * i for i in range(n)]
+
+
+def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel) -> Block:
+    blk = Block()
+    y_hot, y_cold, hy, yp = f0 + D_HOT_HDR, f0 + D_COLD_HDR, f0 + D_HEATER, f0 + D_PUMP
+    xs = heater_xs(x_first, cfg.isitma["kazan"])
+    P = blk.pipes.append
+    P(Pipe(((hot_x, min(ys_reg) + 1.2, WZ_HOT), (hot_x, y_hot, WZ_HOT)), 7, "hot"))
+    P(Pipe(((cold_x, min(ys_reg) - 1.2, WZ_COLD), (cold_x, y_cold, WZ_COLD)), 7, "cold"))
+    n_pumps = cfg.isitma["pompa"]
+    P(Pipe(((hot_x, y_hot, WZ_HOT), (min(xs) - PUMP_DX, y_hot, WZ_HOT)), 7, "hot"))
+    P(Pipe(((cold_x, y_cold, WZ_COLD), (min(xs) - 1.0, y_cold, WZ_COLD)), 7, "cold"))
+    for i, xh in enumerate(xs, 1):
+        xp = xh - PUMP_DX
+        _inst(blk, tags, shifts, f"Kazan-{i}", "heater", xh, hy, axis="y", z=0.8)
+        if i <= n_pumps:
+            _inst(blk, tags, shifts, f"Pompa-{i}", "pump", xp, yp, axis="x", z=WZ_HOT)
+        P(Pipe(((xh - 1.0, y_cold, WZ_COLD), (xh - 1.0, hy - HEATER_HALF, WZ_COLD),
+                (xh - 1.0, hy - HEATER_HALF, HEATER_Z)), 6, "cold"))
+        z_top = HEATER_Z + HEATER_R
+        P(Pipe(((xh, hy - 1.2, z_top), (xh, hy - HEATER_HALF - 1.0, z_top), (xh, hy - HEATER_HALF - 1.0, WZ_HOT),
+                (xh, yp, WZ_HOT), (xp + 1.2, yp, WZ_HOT)), 6, "hot"))
+        P(Pipe(((xp, yp - 0.55, WZ_HOT + 1.4), (xp, y_hot, WZ_HOT + 1.4), (xp, y_hot, WZ_HOT)), 6, "hot"))
+        if with_fuel:
+            P(Pipe(((xh, f0 + D_FUEL_HDR, 2.0), (xh, hy + HEATER_BURNER, 2.0)), 5, "fuel"))
+    return blk
+
+
+def fuel(cfg, x_last, x_first, f0, tags, shifts) -> Block:
+    g, blk, y = FUEL, Block(), f0 + D_FUEL
+    y_hdr = f0 + D_FUEL_HDR
+    X = lambda k: x_last + g[k]
+    P = blk.pipes.append
+    slams = cfg.yakit["slam_shut"]
+    P(Pipe(((x_last, y, PZ), (X("split"), y, PZ)), 7, "fuel"))
+    rows = [f0 + D_FUEL_A, f0 + D_FUEL_B][:len(slams)] if len(slams) == 2 else ([y] if slams else [])
+    for yb, tag in zip(rows, slams):
+        if yb != y:
+            P(Pipe(((X("split"), y, PZ), (X("split"), yb, PZ), (X("join"), yb, PZ), (X("join"), y, PZ)), 7, "fuel"))
+        _inst(blk, tags, shifts, tag, "slam_shut", X("ss"), yb)
+    if len(slams) != 2:
+        P(Pipe(((X("split"), y, PZ), (X("join"), y, PZ)), 7, "fuel"))
+    x_end = x_first + HEATER_DX0 - 3.0
+    P(Pipe(((X("join"), y, PZ), (X("down"), y, PZ), (X("down"), y_hdr, PZ), (x_end, y_hdr, PZ)), 7, "fuel"))
+    if cfg.yakit["sayac"]:
+        _inst(blk, tags, shifts, "Yakıt sayacı", "fuel_meter", X("fm"), y)
+    if cfg.yakit["vana"]:
+        _inst(blk, tags, shifts, cfg.yakit["vana"], "valve_manual", X("valve"), y)
+    blk.statics.append(Static("pt", X("pt"), y, PZ, tag="PT-yakıt"))
+    blk.statics.append(Static("tt", X("tt"), y, PZ, tag="TT-yakıt"))
+    if cfg.yakit["bypass"]:
+        yb = f0 + D_FUEL_BYP
+        P(Pipe(((X("byp1"), y, PZ), (X("byp1"), yb, PZ), (X("byp0"), yb, PZ), (X("byp0"), y, PZ)), 7, "fuel"))
+        _inst(blk, tags, shifts, cfg.yakit["bypass"], "valve_manual", X("byp_valve"), yb)
+    return blk

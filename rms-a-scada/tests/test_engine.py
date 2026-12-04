@@ -64,3 +64,25 @@ def test_bypass_spans_section():
     byp = [p for p in st.pipes if p.points[0][1] == p.points[-1][1] == max(ys) + 4.0
            and p.points[0][0] == usm.gas_in.x and p.points[-1][0] == usm.gas_out.x]
     assert byp, "bypass pipe between the USM section's headers"
+
+
+def test_golden_through_engine(tmp_path):
+    from test_golden import assert_matches_golden
+    assert_matches_golden(engine.layout(golbasi()), tmp_path)
+
+
+def test_water_lines_follow_regulation_section():
+    c = variant(bolumler=sections(("filter", 3, {}), ("heating_regulation", 3, {}), ("metering", 3, {})))
+    st = engine.layout(c)
+    reg = [b for b in engine.layout_main(c, TagMap({}))[1] if b.hot_x is not None][0]
+    risers = [p for p in st.pipes if p.kind in ("hot", "cold") and len(p.points) == 2
+              and p.points[0][0] == p.points[1][0] and abs(p.points[0][1] - p.points[1][1]) > 10]
+    assert {p.points[0][0] for p in risers} == {reg.hot_x, reg.cold_x}
+    layout.check(st)
+
+
+def test_no_heating_block_without_section():
+    c = variant(bolumler=sections(("filter", 3, {}), ("metering", 3, {}), ("regulation", 3, {})), isitma=None)
+    st = engine.layout(c)
+    assert not [i for i in st.instances if i.sym in ("heater", "pump")]
+    assert not [p for p in st.pipes if p.kind in ("hot", "cold")]

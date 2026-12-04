@@ -2,7 +2,9 @@
 
 from layout import Pipe, Station
 from modules import build_section
+from modules import front as F
 from modules import main as M
+from tags import TagMap
 
 LINE_Y0, LINE_DY = 6.0, 14.0
 X_FIRST_HEADER = 6.0
@@ -61,3 +63,29 @@ def layout_main(cfg, tags) -> tuple[Station, list]:
     st.pipes += hdr_pipes
     st.skids = [(X_FIRST_HEADER - 1.5, 2.0, x + 2.5, ctx["y_byp"] + 2.0)]
     return st, blocks
+
+
+def layout(cfg) -> Station:
+    """Whole station: main skid, front skid (boilers/pumps, fuel line) and their connections."""
+    tags = TagMap(cfg.tag)
+    st, blocks = layout_main(cfg, tags)
+    shifts = _section_shifts(cfg)
+    x_first, x_last = blocks[0].gas_in.x, blocks[-1].gas_out.x
+    f0 = y_byp(cfg) + 4.0
+    reg = next((b for b in blocks if b.hot_x is not None), None)
+    parts = []
+    if cfg.yakit:
+        # fuel tap: extend the outlet header down to the fuel row
+        st.pipes.append(Pipe(((x_last, blocks[-1].gas_out.y0, M.PZ), (x_last, f0 + F.D_FUEL, M.PZ)), 11))
+        parts.append(F.fuel(cfg, x_last, x_first, f0, tags, shifts))
+    if reg is not None and cfg.isitma:
+        ys_reg = reg.ys
+        parts.append(F.heating(cfg, x_first, f0, reg.hot_x, reg.cold_x, ys_reg, tags, shifts, bool(cfg.yakit)))
+    for part in parts:
+        st.instances += part.instances
+        st.statics += part.statics
+        st.pipes += part.pipes
+    if parts:
+        st.skids.append((x_first + F.FRONT_X0, f0, x_last + F.FRONT_X1, f0 + F.D_FRONT_DEPTH))
+    tags.check(cfg.dosya_adi + ".toml")
+    return st
