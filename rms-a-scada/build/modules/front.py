@@ -10,6 +10,7 @@ from symbols import HEATER_BURNER, HEATER_HALF, HEATER_R, HEATER_Z
 D_HOT_HDR, D_COLD_HDR, D_PUMP, D_HEATER = -1.0, 0.8, 3.0, 14.0
 D_FUEL, D_FUEL_A, D_FUEL_B, D_FUEL_BYP, D_FUEL_HDR, D_FRONT_DEPTH = 8.0, 5.0, 11.5, 14.5, 22.0, 24.0
 HEATER_DX, HEATER_DX0, PUMP_DX, PID_DX = 15.0, 2.0, 13.0, 12.0   # heater x0 relative to the first header
+PID_DY, PID_HALF = 6.5, 3.5            # PID group: branch spacing (y) and half length (x)
 HEATING_RIGHT, FUEL_CLEAR = 6.5, 2.0   # boiler block's right reach past the last boiler; gap to the fuel line
 # fuel line x offsets relative to the last (outlet) header; fuel flows -x
 FUEL = dict(split=-6.5, ss=-10.5, join=-15.0, fm=-19.5, pt=-23.2, tt=-26.2, valve=-30.5,
@@ -31,14 +32,23 @@ def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel, dx
     P(Pipe(((cold_x, min(ys_reg) - 1.2, WZ_COLD), (cold_x, y_cold, WZ_COLD)), 7, "cold"))
     n_pumps = cfg.isitma["pompa"]
     pumps_x = [xh - PUMP_DX for xh in xs[:n_pumps]]
-    pid_x = max(xs) + PID_DX if cfg.isitma["pid_uc_yollu"] else None
+    pid_x = max(xs) + PID_DX if cfg.isitma["pid_grubu"] else None
     # corridor headers span the riser and every consumer, wherever the regulation section sits
     hot_span = [hot_x] + pumps_x + ([pid_x] if pid_x is not None else [])
     cold_span = [cold_x] + [xh - 1.0 for xh in xs]
     P(Pipe(((min(hot_span), y_hot, WZ_HOT), (max(hot_span), y_hot, WZ_HOT)), 7, "hot"))
     P(Pipe(((min(cold_span), y_cold, WZ_COLD), (max(cold_span), y_cold, WZ_COLD)), 7, "cold"))
     if pid_x is not None:
-        _inst(blk, tags, shifts, "PID-3YV", "three_way_valve", pid_x, y_hot, axis="x", z=WZ_HOT)
+        # PID group on the hot line: proportional valve / ball valve / proportional valve in parallel
+        rows = [y_hot + k * PID_DY for k in range(3)]
+        xa, xb = pid_x - PID_HALF, pid_x + PID_HALF
+        for x_ in (xa, xb):
+            P(Pipe(((x_, rows[0], WZ_HOT), (x_, rows[-1], WZ_HOT)), 6, "hot"))
+        for yr in rows[1:]:
+            P(Pipe(((xa, yr, WZ_HOT), (xb, yr, WZ_HOT)), 6, "hot"))
+        for (default, sym), yr in zip((("OV-1", "proportional_valve"), ("PID-KV", "valve_manual"),
+                                       ("OV-2", "proportional_valve")), rows):
+            _inst(blk, tags, shifts, default, sym, pid_x, yr, axis="x", z=WZ_HOT)
     for i, xh in enumerate(xs, 1):
         xp = xh - PUMP_DX
         _inst(blk, tags, shifts, f"Kazan-{i}", "heater", xh, hy, axis="y", z=0.8)

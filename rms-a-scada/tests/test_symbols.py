@@ -21,6 +21,8 @@ EXPECTED = {
     "flow_control_valve": style.STATES,
     "three_way_valve": style.STATES,
     "rotary_meter": ("open", "fault", "unknown"),
+    "proportional_valve": style.STATES,
+    "orifice_meter": ("open", "fault", "unknown"),
 }
 
 

@@ -157,7 +157,8 @@ dy = 1.0
 - **Akış kontrol vanası**: `metering` içinde → hat başına yeni sembol `flow_control_valve` (5 durum).
 - **PAY/CHECK**: `metering` içinde → hat başına ikinci PT/TT seti (transmitter sayısı ve `placement_transmitters.csv` buna göre).
 - **PSV**: üç yer — `heating_regulation` / `regulation` içinde `psv = "hat_basina"` (her hatta regülatörden sonra küçük kol), `[[ara_psv]]` (iki bölüm arası header'dan inen kol), `[cikis] psv` (emniyet kolunun ilk elemanı, bugünkü gibi).
-- **PID üç yollu grup**: `[isitma] pid_uc_yollu = true` → kazan ile pompa arasındaki sıcak hatta yeni sembol `three_way_valve` (5 durum) ve iki bypass kolu.
+- **PID grubu** (2026-12-04 revizyonu): `[isitma] pid_grubu = true` → sıcak hatta üç paralel kol: oransal vana `OV-1` (yeni sembol `proportional_valve`, 5 durum), küresel vana `PID-KV`, oransal vana `OV-2`.
+- **Orifismetre**: `metering` içinde `sayac = "orifis"` → yeni sembol `orifice_meter`. Ölçüm vanası tipleri `a_vanasi` / `b_vanasi` = `aktuatorlu` | `manuel` (A için `yok` da).
 - **Basınç anahtarı sayısı/isimleri**: `[cikis] basinc_anahtari` listesi (2 veya 3 eleman).
 - **Slam-shut**: `[yakit] slam_shut` listesi (0 veya 2; tek eleman da kabul, tek kol çizilir).
 

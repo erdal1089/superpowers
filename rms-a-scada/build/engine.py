@@ -172,7 +172,7 @@ def layout(cfg) -> Station:
     if cfg.yakit and cfg.isitma and reg is not None:
         # keep the fuel line right of the boiler block (short stations): push it out, the front skid widens
         xs = F.heater_xs(x_first + heat_dx, cfg.isitma["kazan"])
-        reach = max(xs) + (F.PID_DX + F.HEATING_RIGHT if cfg.isitma["pid_uc_yollu"] else F.HEATING_RIGHT)
+        reach = max(xs) + (F.PID_DX + F.PID_HALF + F.HEATING_RIGHT if cfg.isitma["pid_grubu"] else F.HEATING_RIGHT)
         need = reach + F.FUEL_CLEAR - (x_last + fuel_dx + F.FUEL["down"])
         if need > 0:
             fuel_dx += need

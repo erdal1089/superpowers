@@ -1,0 +1,29 @@
+# Tepeören-1 RMS-A — filtre(2) → ölçüm(2, A/B manuel) → ısıtma+regülasyon(2); 2 kazan, 2 pompa
+istasyon = "TEPEOREN-1 RMS-A"
+dosya_adi = "tepeoren-1"
+
+[[bolum]]
+tip = "filter"
+hat = 2
+
+[[bolum]]
+tip = "metering"
+hat = 2
+a_vanasi = "manuel"
+b_vanasi = "manuel"
+
+[[bolum]]
+tip = "heating_regulation"
+hat = 2
+
+[cikis]
+psv = "608A"
+
+[isitma]
+kazan = 2
+pompa = 2
+
+[yakit]
+slam_shut = ["761B-SS", "762B-SS"]
+vana = "710"              # ekranda isimsiz
+bypass = "700"            # ekranda isimsiz

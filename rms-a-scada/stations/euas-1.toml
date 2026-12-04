@@ -1,4 +1,4 @@
-# EÜAŞ-1 RMS 300 — USM + 511 bypass, PAY/CHECK, 50xC vanaları, hat başına PSV, PID üç yollu vana
+# EÜAŞ-1 RMS 300 — USM + 511 bypass, PAY/CHECK, 50xC vanaları, hat başına PSV, PID grubu
 istasyon = "EUAS-1 RMS 300 A"
 dosya_adi = "euas-1"
 
@@ -32,7 +32,7 @@ basinc_anahtari = ["PAH 608", "PAHH 211A", "PAHH 211B"]
 [isitma]
 kazan = 3
 pompa = 3
-pid_uc_yollu = true
+pid_grubu = true            # 2 oransal vana + 1 küresel vana (kazan–pompa arası)
 
 [yakit]
 slam_shut = ["761B-SS", "762B-SS"]

@@ -65,15 +65,29 @@ def test_ara_psv():
     assert blocks[1].gas_out.x < psv.x < blocks[2].gas_in.x
 
 
-def test_pid_three_way():
-    c = dataclasses.replace(golbasi(), isitma=dict(golbasi().isitma, pid_uc_yollu=True))
+def test_pid_group():
+    c = dataclasses.replace(golbasi(), isitma=dict(golbasi().isitma, pid_grubu=True))
     st = ok(c)
-    v = [i for i in st.instances if i.sym == "three_way_valve"]
-    assert len(v) == 1
-    hot = [q for p in st.pipes if p.kind == "hot" for q in p.points]
-    assert any(abs(q[0] - v[0].x) < 0.01 and abs(q[1] - v[0].y) < 0.01 for q in hot) or \
-        any(p.kind == "hot" and p.points[0][1] == p.points[-1][1] == v[0].y
-            and min(p.points[0][0], p.points[-1][0]) <= v[0].x <= max(p.points[0][0], p.points[-1][0]) for p in st.pipes)
+    prop = [i for i in st.instances if i.sym == "proportional_valve"]
+    ball = [i for i in st.instances if i.tag == "PID-KV"]
+    assert len(prop) == 2 and len(ball) == 1 and ball[0].sym == "valve_manual"
+    assert len({i.y for i in prop + ball}) == 3, "three parallel branches"
+    hot = [p for p in st.pipes if p.kind == "hot"]
+    for v in prop + ball:   # each valve sits on a straight hot run
+        assert any(a[1] == b[1] == v.y and min(a[0], b[0]) < v.x < max(a[0], b[0])
+                   for p in hot for a, b in zip(p.points, p.points[1:])), v.tag
+
+
+def test_metering_valve_types():
+    t = tags(ok(with_section(2, a_vanasi="manuel", b_vanasi="manuel")))
+    assert t["501A"].sym == "valve_manual" and t["501B"].sym == "valve_manual"
+    t = tags(ok(with_section(2, a_vanasi="yok")))
+    assert "501A" not in t and t["501B"].sym == "valve_actuated"
+
+
+def test_orifice_meter():
+    t = tags(ok(with_section(2, sayac="orifis")))
+    assert t["FT-1"].sym == "orifice_meter"
 
 
 def test_slam_shut_none():

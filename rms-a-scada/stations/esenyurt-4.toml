@@ -1,0 +1,29 @@
+# Esenyurt 4 — Gölbaşı ile aynı düzen: filtre(3, DP) → USM + 511 → ölçüm(3) → ısıtma+regülasyon(3)
+istasyon = "ESENYURT 4"
+dosya_adi = "esenyurt-4"
+
+[[bolum]]
+tip = "filter"
+hat = 3
+
+[[bolum]]
+tip = "usm_control"
+bypass = { vana = "511" }
+
+[[bolum]]
+tip = "metering"
+hat = 3
+
+[[bolum]]
+tip = "heating_regulation"
+hat = 3
+
+[cikis]
+psv = "608A"
+
+[isitma]
+kazan = 3
+pompa = 3
+
+[yakit]
+slam_shut = ["761B-SS", "762B-SS"]

@@ -76,14 +76,16 @@ def usm_control(sec, x0, ys, tags, shifts, ctx) -> Block:
 def metering(sec, x0, ys, tags, shifts, ctx) -> Block:
     """A – [PAY PT/TT] – meter – PT/TT – [flow control valve] – B – [C]; options widen the section."""
     g, blk, o = METER, Block(), sec.opts
-    sym = {"turbin": "turbine_meter", "usm": "usm", "rotary": "rotary_meter"}[o["sayac"]]
+    sym = {"turbin": "turbine_meter", "usm": "usm", "rotary": "rotary_meter", "orifis": "orifice_meter"}[o["sayac"]]
+    vsym = {"aktuatorlu": "valve_actuated", "manuel": "valve_manual"}
     pay = 6.0 if o["pay_check"] else 0.0
     fcv = 6.5 if o["akis_kontrol_vanasi"] else 0.0
     cv = 6.5 if o["c_vanasi"] else 0.0
     width = g["width"] + pay + fcv + cv
     _lines(blk, x0, width, ys)
     for i, y in enumerate(ys, 1):
-        _inst(blk, tags, shifts, f"50{i}A", "valve_actuated", x0 + g["a"], y)
+        if o["a_vanasi"] != "yok":
+            _inst(blk, tags, shifts, f"50{i}A", vsym[o["a_vanasi"]], x0 + g["a"], y)
         if pay:
             blk.statics.append(Static("pt", x0 + 8.0, y, PZ, tag=f"PT-HAT{i}-PAY"))
             blk.statics.append(Static("tt", x0 + 11.0, y, PZ, tag=f"TT-HAT{i}-PAY"))
@@ -92,7 +94,7 @@ def metering(sec, x0, ys, tags, shifts, ctx) -> Block:
         blk.statics.append(Static("tt", x0 + g["tt"] + pay, y, PZ, tag=f"TT-HAT{i}"))
         if fcv:
             _inst(blk, tags, shifts, f"FCV-50{i}", "flow_control_valve", x0 + g["b"] + pay, y)
-        _inst(blk, tags, shifts, f"50{i}B", "valve_actuated", x0 + g["b"] + pay + fcv, y)
+        _inst(blk, tags, shifts, f"50{i}B", vsym[o["b_vanasi"]], x0 + g["b"] + pay + fcv, y)
         if cv:
             _inst(blk, tags, shifts, f"50{i}C", "valve_manual", x0 + g["b"] + pay + fcv + cv, y)
     _bypass(blk, sec, x0, width, tags, shifts, ctx, width / 2)

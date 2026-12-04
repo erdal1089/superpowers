@@ -24,6 +24,8 @@ SYMBOLS = {
     "flow_control_valve": STATES,
     "three_way_valve": STATES,
     "rotary_meter": ("open", "fault", "unknown"),
+    "proportional_valve": STATES,
+    "orifice_meter": ("open", "fault", "unknown"),
 }
 
 # (left, top, width, height) in local px per scale; covers every state and the fault badge.
@@ -305,6 +307,41 @@ def _rotary_meter(state, axis):
     return s
 
 
+def _proportional_valve(state, axis):
+    """Proportional (motorised) control valve: coloured globe body with bonnet, steel yoke and an
+    electric actuator housing with a position-indicator window."""
+    s = _stubs(axis, 1.3) + _flanges(axis, 1.05)
+    s += _body_cyl(state, -0.75, 0.75, 0.52, axis)
+    s += _ball(state, 0.8, 0.1, axis)
+    s += vcyl(0, 0, 0.75, 0.35, 0.36, fill_id=f"g-state-{state}-v" if state else "g-steel-v", dome=False)
+    for v in (-0.32, 0.32):                       # yoke pillars
+        x_, y_, _ = W(0, v, 0, axis)
+        s += vcyl(x_, y_, 1.1, 0.65, 0.07, dome=False)
+    s += vcyl(0, 0, 1.75, 1.0, 0.55, dome=False)  # actuator housing
+    X, Yt = P(0, 0, 2.75)
+    s += end_ellipse(X, Yt, 0.55, "z", T["s1"], T["s3"], 1)
+    s += end_ellipse(X, Yt, 0.22, "z", T["s3"])
+    wx, wy = P(*W(0.55, 0, 2.25, axis)) if axis == "x" else P(*W(0, 0.55, 2.25, axis))
+    s += f'<rect x="{f(wx - 3)}" y="{f(wy - 2.5)}" width="6" height="5" rx="1" fill="{T["lcd"]}" stroke="{T["s3"]}" stroke-width="0.6"/>'
+    return s
+
+
+def _orifice_meter(state, axis):
+    """Orifice plate between a pair of thick flanges (coloured carrier), DP manifold with transmitter."""
+    s = _stubs(axis, 1.6)
+    for u in (-0.32, 0.32):
+        s += hcyl(u - 0.16, u + 0.16, 0.0, 0.0, 0.95, axis, state or "steel")
+    s += flange(*W(-0.55, 0, 0, axis), axis, 0.7) + flange(*W(0.55, 0, 0, axis), axis, 0.7)
+    for u in (-0.32, 0.32):                       # impulse taps up to the manifold
+        x_, y_, _ = W(u, 0, 0, axis)
+        s += vcyl(x_, y_, 0.9, 0.7, 0.08, dome=False)
+    x0, y0, _ = W(-0.6, -0.3, 0, axis)
+    x1, y1, _ = W(0.6, 0.3, 0, axis)
+    s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), 1.6, 2.0, T["s1"], T["s3"], T["s2"], T["edge"])
+    s += statics._head(0, 0, 2.0, None)
+    return s
+
+
 def _pressure_tx(state, axis):
     return statics.pt(0, 0, 0, state)
 
@@ -319,6 +356,7 @@ _DRAW = {
     "pump": _pump, "turbine_meter": _turbine_meter, "usm": _usm, "fuel_meter": _fuel_meter,
     "pressure_tx": _pressure_tx, "temperature_tx": _temperature_tx,
     "flow_control_valve": _flow_control_valve, "three_way_valve": _three_way_valve, "rotary_meter": _rotary_meter,
+    "proportional_valve": _proportional_valve, "orifice_meter": _orifice_meter,
 }
 
 

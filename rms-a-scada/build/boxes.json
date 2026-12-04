@@ -107,6 +107,42 @@
 94,
 110
 ],
+"orifice_meter|x|7.6": [
+-15,
+-37,
+37,
+53
+],
+"orifice_meter|x|8.5": [
+-18,
+-42,
+43,
+60
+],
+"orifice_meter|x|9.4": [
+-19,
+-46,
+46,
+65
+],
+"orifice_meter|y|7.6": [
+-15,
+-37,
+37,
+53
+],
+"orifice_meter|y|8.5": [
+-18,
+-42,
+43,
+60
+],
+"orifice_meter|y|9.4": [
+-19,
+-46,
+46,
+65
+],
 "pressure_switch|x|7.6": [
 -10,
 -30,
@@ -178,6 +214,42 @@
 -44,
 37,
 47
+],
+"proportional_valve|x|7.6": [
+-17,
+-34,
+41,
+49
+],
+"proportional_valve|x|8.5": [
+-20,
+-38,
+47,
+56
+],
+"proportional_valve|x|9.4": [
+-21,
+-42,
+50,
+61
+],
+"proportional_valve|y|7.6": [
+-17,
+-34,
+41,
+49
+],
+"proportional_valve|y|8.5": [
+-20,
+-38,
+47,
+56
+],
+"proportional_valve|y|9.4": [
+-21,
+-42,
+50,
+61
 ],
 "psv|x|7.6": [
 -18,

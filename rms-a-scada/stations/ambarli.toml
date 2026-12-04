@@ -1,0 +1,28 @@
+# Ambarlı RMS A — filtre → ölçüm (A manuel, B aktüatörlü) → ısıtma+regülasyon; USM yok, yakıtta 710 yok
+istasyon = "AMBARLI RMS A"
+dosya_adi = "ambarli"
+
+[[bolum]]
+tip = "filter"
+hat = 3
+
+[[bolum]]
+tip = "metering"
+hat = 3
+a_vanasi = "manuel"
+
+[[bolum]]
+tip = "heating_regulation"
+hat = 3
+
+[cikis]
+psv = "608A"
+
+[isitma]
+kazan = 3
+pompa = 3
+
+[yakit]
+slam_shut = ["761B-SS", "762B-SS"]
+vana = ""                 # eski ekranda 710 yok
+bypass = "700"

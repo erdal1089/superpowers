@@ -1,0 +1,32 @@
+# Pendik Şehir 2 — filtre(3) → ısıtma+regülasyon(3) → [PSV-608A] → ölçüm(3, PAY/CHECK, akış kontrol vanası)
+istasyon = "PENDIK SEHIR 2"
+dosya_adi = "pendik-sehir-2"
+
+[[bolum]]
+tip = "filter"
+hat = 3
+
+[[bolum]]
+tip = "heating_regulation"
+hat = 3
+
+[[bolum]]
+tip = "metering"
+hat = 3
+a_vanasi = "manuel"
+pay_check = true
+akis_kontrol_vanasi = true
+
+[[ara_psv]]
+sonra = 2
+tag = "PSV-608A"
+
+[cikis]
+psv = ""
+
+[isitma]
+kazan = 3
+pompa = 3
+
+[yakit]
+slam_shut = []

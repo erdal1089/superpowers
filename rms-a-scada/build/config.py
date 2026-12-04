@@ -55,7 +55,9 @@ _BYPASS = ("table", {"vana": ("str", REQ)})
 _SECTION = {
     "filter": {"hat": (_int(1, 4), 3), "a_vanasi": ("bool", True), "pdt": ("bool", True), "bypass": (_BYPASS, None)},
     "usm_control": {"hat": (_int(1, 1), 1), "pt": ("bool", True), "tt": ("bool", True), "bypass": (_BYPASS, None)},
-    "metering": {"hat": (_int(1, 4), 3), "sayac": (_enum("turbin", "usm", "rotary"), "turbin"),
+    "metering": {"hat": (_int(1, 4), 3), "sayac": (_enum("turbin", "usm", "rotary", "orifis"), "turbin"),
+                 "a_vanasi": (_enum("aktuatorlu", "manuel", "yok"), "aktuatorlu"),
+                 "b_vanasi": (_enum("aktuatorlu", "manuel"), "aktuatorlu"),
                  "pay_check": ("bool", False), "akis_kontrol_vanasi": ("bool", False), "c_vanasi": ("bool", False),
                  "bypass": (_BYPASS, None)},
     "heating_regulation": {"hat": (_int(1, 4), 3), "psv": (_enum("yok", "hat_basina"), "yok"), "a_vanasi": ("bool", True)},
@@ -64,7 +66,7 @@ _SECTION = {
 _GIRIS = {"vana": ("str", "201A"), "pt": ("bool", True), "tt": ("bool", True)}
 _CIKIS = {"vana": ("str", "211A"), "psv": ("str", "608A"), "basinc_anahtari": (_list(0, 3), DEFAULT_SWITCHES),
           "pt": ("bool", True), "tt": ("bool", True)}
-_ISITMA = {"kazan": (_int(1, 4), 3), "pompa": (_int(1, 3), 3), "pid_uc_yollu": ("bool", False)}
+_ISITMA = {"kazan": (_int(1, 4), 3), "pompa": (_int(1, 3), 3), "pid_grubu": ("bool", False)}
 _YAKIT = {"slam_shut": (_list(0, 2), DEFAULT_SLAMS), "sayac": ("bool", True), "vana": ("str", "710"), "bypass": ("str", "700")}
 _ARA_PSV = {"sonra": (_int(1, 99), REQ), "tag": ("str", REQ)}
 _KAYDIR = {"hedef": ("str", REQ), "dx": ("num", 0.0), "dy": ("num", 0.0)}

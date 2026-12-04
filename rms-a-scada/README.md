@@ -50,7 +50,9 @@ bypass = { vana = "511" }         # bu bölümü atlayan bypass hattı (her böl
 [[bolum]]
 tip = "metering"
 hat = 3
-sayac = "turbin"                  # turbin | usm | rotary
+sayac = "turbin"                  # turbin | usm | rotary | orifis
+a_vanasi = "aktuatorlu"           # aktuatorlu | manuel | yok
+b_vanasi = "aktuatorlu"           # aktuatorlu | manuel
 pay_check = true                  # ikinci PT/TT seti
 akis_kontrol_vanasi = true        # FCV-50x
 c_vanasi = false                  # 50xC
@@ -72,7 +74,7 @@ basinc_anahtari = ["PAH 608", "PAHH 211A", "PAHH 211B"]
 [isitma]                          # heating_regulation varsa zorunlu
 kazan = 3                         # 1–4
 pompa = 3                         # 1–3
-pid_uc_yollu = false              # PID-3YV üç yollu vana
+pid_grubu = false                 # sıcak hatta PID grubu: OV-1 / PID-KV / OV-2 (2 oransal + 1 küresel vana)
 
 [yakit]
 slam_shut = ["761B-SS", "762B-SS"]  # [] = yok
@@ -98,7 +100,7 @@ dx = 3.0
 
 Hatalı bir tanımda (bilinmeyen anahtar, aralık dışı değer, var olmayan `kaydir` hedefi, aynı tag'in iki ekipmanda olması, üst üste binen semboller) komut dosya adını ve yeri söyleyen Türkçe bir hata verir.
 
-Örnek istasyonlar: `golbasi.toml`, `esenyurt-2.toml`, `silivri.toml`, `euas-1.toml`.
+Hazır istasyonlar (`stations/`): Gölbaşı, Ambarlı, EÜAŞ-1, EÜAŞ-2, EÜAŞ Doğa, Esenyurt-2/3/4, Pendik Şehir 2, Pendik Sahil, Silivri, Tepeören-1/2. Eski ekranlarda isimsiz olan vanalara varsayılan tag'ler verildi; dosyalardaki yorumlar bunları gösteriyor.
 
 ## Reliance'a yerleştirme
 

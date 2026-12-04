@@ -50,7 +50,7 @@ def test_water_lines_reach_every_consumer(name, order):
             for e in (p.points[0], p.points[-1]):
                 # every water pipe end sits on another pipe of its kind or at a piece of equipment
                 assert on_pipe(e, others) or at_gear(e), (kind, e, p.points)
-    pid = [i for i in st.instances if i.sym == "three_way_valve"]
+    pid = [i for i in st.instances if i.sym == "proportional_valve" or i.tag == "PID-KV"]
     for v in pid:
         assert on_pipe((v.x, v.y, v.z), [p for p in st.pipes if p.kind == "hot"])
 
@@ -101,8 +101,8 @@ def test_front_targets_use_final_tags():
     t = {i.tag: i for i in engine.layout(c).instances}
     base = {i.tag: i for i in engine.layout(golbasi()).instances}
     assert t["V-710"].x == base["710"].x + 1.0
-    c2 = dataclasses.replace(golbasi(), kaydir=[{"hedef": "PID-3YV", "dx": 1.0, "dy": 0.0}],
-                             isitma=dict(golbasi().isitma, pid_uc_yollu=True))
+    c2 = dataclasses.replace(golbasi(), kaydir=[{"hedef": "PID-KV", "dx": 0.5, "dy": 0.0}],
+                             isitma=dict(golbasi().isitma, pid_grubu=True))
     engine.layout(c2)
 
 
