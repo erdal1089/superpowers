@@ -105,3 +105,24 @@ def test_two_switches():
 def test_rotary_meter():
     t = tags(ok(with_section(2, sayac="rotary")))
     assert t["FT-1"].sym == "rotary_meter"
+
+
+def test_usm_without_valves():
+    t = tags(ok(with_section(1, vanalar=False)))
+    assert "USM" in t and "504A" not in t and "504B" not in t
+
+
+def test_fuel_transmitters_optional():
+    c = dataclasses.replace(golbasi(), yakit=dict(golbasi().yakit, pt=False, tt=False))
+    st = ok(c)
+    assert not [s for s in st.statics if s.tag in ("PT-yakıt", "TT-yakıt")]
+
+
+def test_heater_without_pump_joins_hot_header():
+    c = dataclasses.replace(golbasi(), isitma=dict(golbasi().isitma, kazan=3, pompa=2))
+    st = ok(c)
+    k3 = tags(st)["Kazan-3"]
+    y_hot = min(p.points[0][1] for p in st.pipes if p.kind == "hot" and p.width_px == 7
+                and p.points[0][1] == p.points[-1][1])
+    assert any(p.kind == "hot" and p.points[0][0] == k3.x and p.points[-1] == (k3.x, y_hot, p.points[-1][2])
+               for p in st.pipes), "Kazan-3 outlet runs straight to the hot header"

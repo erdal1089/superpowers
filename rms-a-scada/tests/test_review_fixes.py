@@ -32,6 +32,7 @@ def on_pipe(q, pipes):
 
 @pytest.mark.parametrize("name,order", [
     ("esenyurt-2", None),
+    ("tepeoren-2", None),
     ("golbasi", None),
     ("golbasi", ("heating_regulation", "filter", "usm_control", "metering")),
 ])

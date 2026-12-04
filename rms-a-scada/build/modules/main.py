@@ -61,13 +61,15 @@ def filter_(sec, x0, ys, tags, shifts, ctx) -> Block:
 def usm_control(sec, x0, ys, tags, shifts, ctx) -> Block:
     g, blk, y = USM, Block(), ys[0]
     _lines(blk, x0, g["width"], [y])
-    _inst(blk, tags, shifts, "504A", "valve_manual", x0 + g["a"], y)
+    if sec.opts["vanalar"]:
+        _inst(blk, tags, shifts, "504A", "valve_manual", x0 + g["a"], y)
     _inst(blk, tags, shifts, "USM", "usm", x0 + g["usm"], y)
     if sec.opts["pt"]:
         blk.statics.append(Static("pt", x0 + g["pt"], y, PZ, tag="PT-USM"))
     if sec.opts["tt"]:
         blk.statics.append(Static("tt", x0 + g["tt"], y, PZ, tag="TT-USM"))
-    _inst(blk, tags, shifts, "504B", "valve_manual", x0 + g["b"], y)
+    if sec.opts["vanalar"]:
+        _inst(blk, tags, shifts, "504B", "valve_manual", x0 + g["b"], y)
     _bypass(blk, sec, x0, g["width"], tags, shifts, ctx, g["bypass"])
     _ports(blk, x0, g["width"], [y])
     return blk

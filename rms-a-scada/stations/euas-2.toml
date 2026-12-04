@@ -1,4 +1,4 @@
-# EÜAŞ-2 RMS 180 B — filtre(2) → tek sayaçlı ara bölüm (503A/503B, orifis) + 511 → ölçüm(2) → ısıtma+regülasyon(2)
+# EÜAŞ-2 RMS 180 B — filtre(2) → USM (503A/503B) + 511 → ölçüm(2, türbinmetre) → ısıtma+regülasyon(2)
 istasyon = "EUAS 2 RMS 180 B"
 dosya_adi = "euas-2"
 
@@ -7,9 +7,7 @@ tip = "filter"
 hat = 2
 
 [[bolum]]
-tip = "metering"
-hat = 1
-sayac = "orifis"
+tip = "usm_control"
 bypass = { vana = "511" }
 
 [[bolum]]
@@ -29,11 +27,12 @@ pompa = 3
 pid_grubu = true
 
 [yakit]
+pt = false               # eski ekranda yakıt hattı değeri yok
+tt = false
 slam_shut = []            # eski ekranda slam-shut yok
 vana = "710"              # ekranda isimsiz
 bypass = "700"            # ekranda isimsiz
 
 [tag]
-"bolum:2/501A" = "503A"
-"bolum:2/501B" = "503B"
-"bolum:2/FT-1" = "FT-503"
+"504A" = "503A"
+"504B" = "503B"

@@ -1,4 +1,4 @@
-# Silivri — 2 hatlı, istasyona özel tag serisi (210/310/510…)
+# Silivri — filtre(2) → ölçüm(2) → USM → ısıtma+regülasyon(2); istasyona özel tag serisi (210/310/510…)
 istasyon = "SILIVRI RMS-A"
 dosya_adi = "silivri"
 
@@ -12,6 +12,10 @@ hat = 2
 [[bolum]]
 tip = "metering"
 hat = 2
+
+[[bolum]]
+tip = "usm_control"      # ortadaki USM: vanasız, bypass'sız
+vanalar = false
 
 [[bolum]]
 tip = "heating_regulation"

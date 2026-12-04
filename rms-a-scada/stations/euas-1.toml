@@ -17,6 +17,7 @@ bypass = { vana = "511" }
 tip = "metering"
 hat = 3
 pay_check = true
+sayac = "orifis"        # PAY/CHECK ölçümlü hatlar orifismetre
 c_vanasi = true
 
 [[bolum]]

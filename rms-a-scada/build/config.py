@@ -54,7 +54,8 @@ _BYPASS = ("table", {"vana": ("str", REQ)})
 # key -> (rule, default); None = optional (absent stays absent), REQ = required
 _SECTION = {
     "filter": {"hat": (_int(1, 4), 3), "a_vanasi": ("bool", True), "pdt": ("bool", True), "bypass": (_BYPASS, None)},
-    "usm_control": {"hat": (_int(1, 1), 1), "pt": ("bool", True), "tt": ("bool", True), "bypass": (_BYPASS, None)},
+    "usm_control": {"hat": (_int(1, 1), 1), "vanalar": ("bool", True), "pt": ("bool", True), "tt": ("bool", True),
+                    "bypass": (_BYPASS, None)},
     "metering": {"hat": (_int(1, 4), 3), "sayac": (_enum("turbin", "usm", "rotary", "orifis"), "turbin"),
                  "a_vanasi": (_enum("aktuatorlu", "manuel", "yok"), "aktuatorlu"),
                  "b_vanasi": (_enum("aktuatorlu", "manuel"), "aktuatorlu"),
@@ -67,7 +68,8 @@ _GIRIS = {"vana": ("str", "201A"), "pt": ("bool", True), "tt": ("bool", True)}
 _CIKIS = {"vana": ("str", "211A"), "psv": ("str", "608A"), "basinc_anahtari": (_list(0, 3), DEFAULT_SWITCHES),
           "pt": ("bool", True), "tt": ("bool", True)}
 _ISITMA = {"kazan": (_int(1, 4), 3), "pompa": (_int(1, 3), 3), "pid_grubu": ("bool", False)}
-_YAKIT = {"slam_shut": (_list(0, 2), DEFAULT_SLAMS), "sayac": ("bool", True), "vana": ("str", "710"), "bypass": ("str", "700")}
+_YAKIT = {"slam_shut": (_list(0, 2), DEFAULT_SLAMS), "sayac": ("bool", True), "vana": ("str", "710"), "bypass": ("str", "700"),
+          "pt": ("bool", True), "tt": ("bool", True)}
 _ARA_PSV = {"sonra": (_int(1, 99), REQ), "tag": ("str", REQ)}
 _KAYDIR = {"hedef": ("str", REQ), "dx": ("num", 0.0), "dy": ("num", 0.0)}
 _TOP = {"istasyon", "dosya_adi", "olcek", "orijin", "giris", "bolum", "ara_psv", "cikis", "isitma", "yakit", "tag", "kaydir"}

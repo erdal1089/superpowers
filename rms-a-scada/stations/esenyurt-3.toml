@@ -18,6 +18,7 @@ tip = "metering"
 hat = 3
 a_vanasi = "manuel"
 pay_check = true
+sayac = "orifis"        # PAY/CHECK ölçümlü hatlar orifismetre
 akis_kontrol_vanasi = true
 
 [[ara_psv]]              # regülasyon ile ölçüm arasındaki header'dan inen PSV
@@ -34,6 +35,8 @@ kazan = 3
 pompa = 3
 
 [yakit]
+pt = false               # eski ekranda yakıt hattı değeri yok
+tt = false
 slam_shut = []           # bu istasyonda yakıt hattı slam-shut'ı yok
 vana = "710"
 bypass = "700"
