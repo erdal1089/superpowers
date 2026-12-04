@@ -5,6 +5,8 @@ Front skid: circulation pumps, boilers, fuel-gas line."""
 
 from dataclasses import dataclass, field
 
+from symbols import HEATER_BURNER, HEATER_HALF, HEATER_R, HEATER_Z
+
 PZ = 3.0        # gas pipe centreline height
 WZ_HOT = 1.9    # hot water header height (runs under the gas pipes)
 WZ_COLD = 1.3   # cold water header height
@@ -27,6 +29,7 @@ class Static:
     y: float
     z: float
     axis: str = "x"
+    tag: str = ""
 
 
 @dataclass(frozen=True)
@@ -88,8 +91,8 @@ def station(n_filters=3, n_meter_lines=3, n_reg_lines=3, n_heaters=3) -> Station
     # ---- inlet ----
     Pp(Pipe(((X_IN0, y_mid, PZ), (X_H1, y_mid, PZ)), 12))
     I(Instance("201A", "valve_actuated", X_201, y_mid, PZ, "x"))
-    Sx(Static("pt", X_PT_IN, y_mid, PZ))
-    Sx(Static("tt", X_TT_IN, y_mid, PZ))
+    Sx(Static("pt", X_PT_IN, y_mid, PZ, tag="PT-giriş"))
+    Sx(Static("tt", X_TT_IN, y_mid, PZ, tag="TT-giriş"))
     for xs in SUPPORTS_X:
         Sx(Static("support", xs, y_mid, PZ))
 
@@ -107,8 +110,8 @@ def station(n_filters=3, n_meter_lines=3, n_reg_lines=3, n_heaters=3) -> Station
     Pp(Pipe(((X_H2, y_mid, PZ), (X_H3, y_mid, PZ)), 11))
     I(Instance("504A", "valve_manual", X_504A, y_mid, PZ, "x"))
     I(Instance("USM", "usm", X_USM, y_mid, PZ, "x"))
-    Sx(Static("pt", X_PT_USM, y_mid, PZ))
-    Sx(Static("tt", X_TT_USM, y_mid, PZ))
+    Sx(Static("pt", X_PT_USM, y_mid, PZ, tag="PT-USM"))
+    Sx(Static("tt", X_TT_USM, y_mid, PZ, tag="TT-USM"))
     I(Instance("504B", "valve_manual", X_504B, y_mid, PZ, "x"))
     I(Instance("511", "valve_manual", X_511, y_byp, PZ, "x"))
 
@@ -118,8 +121,8 @@ def station(n_filters=3, n_meter_lines=3, n_reg_lines=3, n_heaters=3) -> Station
         Pp(Pipe(((X_H3, y, PZ), (X_H4, y, PZ)), 10))
         I(Instance(f"50{i}A", "valve_actuated", X_50A, y, PZ, "x"))
         I(Instance(f"FT-{i}", "turbine_meter", X_FT, y, PZ, "x"))
-        Sx(Static("pt", X_PT_FT, y, PZ))
-        Sx(Static("tt", X_TT_FT, y, PZ))
+        Sx(Static("pt", X_PT_FT, y, PZ, tag=f"PT-HAT{i}"))
+        Sx(Static("tt", X_TT_FT, y, PZ, tag=f"TT-HAT{i}"))
         I(Instance(f"50{i}B", "valve_actuated", X_50B, y, PZ, "x"))
     Pp(Pipe(((X_H4, min(ys_m + ys_r), PZ), (X_H4, max(ys_m + ys_r), PZ)), 11))
 
@@ -129,11 +132,11 @@ def station(n_filters=3, n_meter_lines=3, n_reg_lines=3, n_heaters=3) -> Station
         I(Instance(f"60{i}A", "valve_manual", X_60A, y, PZ, "x"))
         Sx(Static("exchanger", X_EX, y, 0.0))
         I(Instance(f"60{i}R", "regulator", X_60R, y, PZ, "x"))
-        Sx(Static("pt", X_PT_R, y, PZ))
+        Sx(Static("pt", X_PT_R, y, PZ, tag=f"PT-60{i}R"))
         I(Instance(f"60{i}B", "valve_manual", X_60B, y, PZ, "x"))
         # hot water in (with heater-temperature TT), cold water out
         Pp(Pipe(((X_HOT_RISER, y + 1.2, WZ_HOT), (X_EX + 1.0, y + 1.2, WZ_HOT)), 6, "hot"))
-        Sx(Static("tt", X_HOT_RISER, y + 3.0, WZ_HOT))
+        Sx(Static("tt", X_HOT_RISER, y + 3.0, WZ_HOT, tag=f"TT-Kazan-eşanjör{i}"))
         Pp(Pipe(((X_COLD_RISER, y - 1.2, WZ_COLD), (X_EX - 1.0, y - 1.2, WZ_COLD)), 6, "cold"))
     Pp(Pipe(((X_HOT_RISER, min(ys_r) + 1.2, WZ_HOT), (X_HOT_RISER, Y_HOT_HDR, WZ_HOT)), 7, "hot"))
     Pp(Pipe(((X_COLD_RISER, min(ys_r) - 1.2, WZ_COLD), (X_COLD_RISER, Y_COLD_HDR, WZ_COLD)), 7, "cold"))
@@ -147,8 +150,8 @@ def station(n_filters=3, n_meter_lines=3, n_reg_lines=3, n_heaters=3) -> Station
                                     ("PAHH 211A", "pressure_switch"), ("PAHH 211B", "pressure_switch"))):
         I(Instance(tag, sym, X_SW, y_mid - 5.0 - (0 if k == 0 else 1.5 + 4.5 * k), PZ, "y"))
     I(Instance("211A", "valve_actuated", X_211, y_mid, PZ, "x"))
-    Sx(Static("pt", X_PT_OUT, y_mid, PZ))
-    Sx(Static("tt", X_TT_OUT, y_mid, PZ))
+    Sx(Static("pt", X_PT_OUT, y_mid, PZ, tag="PT-çıkış"))
+    Sx(Static("tt", X_TT_OUT, y_mid, PZ, tag="TT-çıkış"))
 
     # ---- fuel gas line (taken from the outlet header, flows -x) ----
     Pp(Pipe(((X_H5, Y_FUEL, PZ), (X_FUEL_SPLIT, Y_FUEL, PZ)), 7, "fuel"))
@@ -159,8 +162,8 @@ def station(n_filters=3, n_meter_lines=3, n_reg_lines=3, n_heaters=3) -> Station
              (HEATER_X0 - 3.0, Y_FUEL_HDR, PZ)), 7, "fuel"))
     I(Instance("Yakıt sayacı", "fuel_meter", X_FM, Y_FUEL, PZ, "x"))
     I(Instance("710", "valve_manual", X_710, Y_FUEL, PZ, "x"))
-    Sx(Static("pt", X_PT_F, Y_FUEL, PZ))
-    Sx(Static("tt", X_TT_F, Y_FUEL, PZ))
+    Sx(Static("pt", X_PT_F, Y_FUEL, PZ, tag="PT-yakıt"))
+    Sx(Static("tt", X_TT_F, Y_FUEL, PZ, tag="TT-yakıt"))
     Pp(Pipe(((X_BYP1, Y_FUEL, PZ), (X_BYP1, Y_FUEL_BYP, PZ), (X_BYP0, Y_FUEL_BYP, PZ), (X_BYP0, Y_FUEL, PZ)), 7, "fuel"))
     I(Instance("700", "valve_manual", X_700, Y_FUEL_BYP, PZ, "x"))
 
@@ -168,20 +171,21 @@ def station(n_filters=3, n_meter_lines=3, n_reg_lines=3, n_heaters=3) -> Station
     x_hs = [HEATER_X0 + HEATER_DX * i for i in range(n_heaters)]
     yp = f0 + D_PUMP
     Pp(Pipe(((X_HOT_RISER, Y_HOT_HDR, WZ_HOT), (min(x_hs) - PUMP_DX, Y_HOT_HDR, WZ_HOT)), 7, "hot"))
-    Pp(Pipe(((X_COLD_RISER, Y_COLD_HDR, WZ_COLD), (min(x_hs) - 1.5, Y_COLD_HDR, WZ_COLD)), 7, "cold"))
+    Pp(Pipe(((X_COLD_RISER, Y_COLD_HDR, WZ_COLD), (min(x_hs) - 1.0, Y_COLD_HDR, WZ_COLD)), 7, "cold"))
     for i, xh in enumerate(x_hs, 1):
         xp = xh - PUMP_DX
         I(Instance(f"Kazan-{i}", "heater", xh, HEATER_Y, 0.8, "y"))
         I(Instance(f"Pompa-{i}", "pump", xp, yp, WZ_HOT, "x"))
         # cold return -> boiler inlet
-        Pp(Pipe(((xh - 1.5, Y_COLD_HDR, WZ_COLD), (xh - 1.5, HEATER_Y - 3.6, WZ_COLD),
-                 (xh - 1.5, HEATER_Y - 3.6, 2.6)), 6, "cold"))
+        Pp(Pipe(((xh - 1.0, Y_COLD_HDR, WZ_COLD), (xh - 1.0, HEATER_Y - HEATER_HALF, WZ_COLD),
+                 (xh - 1.0, HEATER_Y - HEATER_HALF, HEATER_Z)), 6, "cold"))
         # boiler outlet -> pump suction (front) ; pump discharge (top) -> hot header
-        Pp(Pipe(((xh, HEATER_Y - 1.5, 4.4), (xh, HEATER_Y - 4.6, 4.4), (xh, HEATER_Y - 4.6, WZ_HOT),
+        z_top = HEATER_Z + HEATER_R
+        Pp(Pipe(((xh, HEATER_Y - 1.2, z_top), (xh, HEATER_Y - HEATER_HALF - 1.0, z_top), (xh, HEATER_Y - HEATER_HALF - 1.0, WZ_HOT),
                  (xh, yp, WZ_HOT), (xp + 1.2, yp, WZ_HOT)), 6, "hot"))
         Pp(Pipe(((xp, yp - 0.55, WZ_HOT + 1.4), (xp, Y_HOT_HDR, WZ_HOT + 1.4),
                  (xp, Y_HOT_HDR, WZ_HOT)), 6, "hot"))
-        Pp(Pipe(((xh, Y_FUEL_HDR, PZ), (xh, HEATER_Y + 4.9, PZ)), 5, "fuel"))
+        Pp(Pipe(((xh, Y_FUEL_HDR, 2.0), (xh, HEATER_Y + HEATER_BURNER, 2.0)), 5, "fuel"))
     return st
 
 

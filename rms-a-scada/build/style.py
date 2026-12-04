@@ -9,6 +9,7 @@ COLOR = {
     "unknown": "#ADB5BD",
 }
 ACTUATOR = "#3B5BDB"
+ROSEMOUNT = "#3F82C4"   # transmitter head colour in the background (no signal state)
 BG = "#1b2129"
 STEEL = {
     "s0": "#4f5962", "s1": "#d3dae0", "s2": "#98a2ab", "s3": "#454e57", "edge": "#2a3038",
@@ -41,7 +42,8 @@ def defs() -> str:
     st = STEEL
     steel = [(0, st["s0"]), (0.32, st["s1"]), (0.7, st["s2"]), (1, st["s3"])]
     parts = [_lin("g-steel-v", steel, True), _lin("g-steel-h", steel, False),
-             _lin("g-act", state_stops(ACTUATOR), False)]
+             _lin("g-act", state_stops(ACTUATOR), False),
+             _lin("g-rosemount", [(0, "#2c5f93"), (0.32, "#7fb2e3"), (0.7, "#3f82c4"), (1, "#28507c")], True)]
     for s in STATES:
         parts.append(_lin(f"g-state-{s}", state_stops(COLOR[s]), False))
         parts.append(_lin(f"g-state-{s}-v", state_stops(COLOR[s]), True))

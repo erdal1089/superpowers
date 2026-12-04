@@ -53,6 +53,17 @@ def tube(a, b, width_px, tone, cap="butt") -> str:
             f'<path d="{d}" stroke="{H}" stroke-width="{f(max(1.0, width_px * 0.2))}" stroke-linecap="{cap}" fill="none" opacity="0.85" transform="translate(0,{f(-width_px * 0.24)})"/>')
 
 
+def pipe_strokes(points, width_px: float, kind: str = "gas") -> list[str]:
+    """The three shading strokes of a pipe, so a scene can draw each layer for all pipes at once
+    and junctions read as one continuous pipe."""
+    D, M, H = TONES[kind]
+    d = pathd([P(*q) for q in points])
+    w = width_px
+    return [f'<path d="{d}" fill="none" stroke="{D}" stroke-width="{f(w)}" stroke-linejoin="round" stroke-linecap="round"/>',
+            f'<path d="{d}" fill="none" stroke="{M}" stroke-width="{f(w * 0.68)}" stroke-linejoin="round" stroke-linecap="round" transform="translate(0,{f(-w * 0.07)})"/>',
+            f'<path d="{d}" fill="none" stroke="{H}" stroke-width="{f(max(1.0, w * 0.18))}" stroke-linejoin="round" stroke-linecap="round" opacity="0.85" transform="translate(0,{f(-w * 0.25)})"/>']
+
+
 def pipe(points, width_px: float, kind: str = "gas") -> str:
     D, M, H = TONES[kind]
     d = pathd([P(*q) for q in points])

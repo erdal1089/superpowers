@@ -48,7 +48,7 @@ def test_transmitter_parts():
 
 def test_gray_only():
     for k, s in all_outputs().items():
-        if k == "hot":
+        if k in ("hot", "pt", "tt", "pdt"):
             continue
         assert "g-state-" not in s, k
         for h in STATE_HEX:
@@ -59,3 +59,10 @@ def test_badge_has_no_text_but_mark():
     b = prims.badge(5, 5)
     assert 'data-part="badge"' in b
     assert style.COLOR["fault"] in b
+
+
+def test_transmitter_head_colours():
+    assert "g-rosemount" in statics.pt(10, 10, 3)
+    assert "g-rosemount" in statics.tt(10, 10, 3)
+    red = statics.pt(10, 10, 3, state="closed")
+    assert "g-state-closed" in red and "g-rosemount" not in red

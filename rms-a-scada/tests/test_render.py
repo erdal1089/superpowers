@@ -24,7 +24,7 @@ def out(tmp_path_factory):
 
 
 def used():
-    return sorted({(i.sym, i.axis) for i in layout.station().instances})
+    return sorted({(i.sym, i.axis) for i in layout.station().instances} | {("pressure_tx", "x"), ("temperature_tx", "x")})
 
 
 def test_background_png(out):
@@ -70,6 +70,11 @@ def test_build_outputs(out):
     rows = list(csv.DictReader((out / "placement.csv").open(encoding="utf-8"), delimiter=";"))
     assert len(rows) == 45
     for r in rows:
+        for fn in r["files"].split("|"):
+            assert (out / "symbols" / fn).exists(), fn
+    trows = list(csv.DictReader((out / "placement_transmitters.csv").open(encoding="utf-8"), delimiter=";"))
+    assert len(trows) == 20
+    for r in trows:
         for fn in r["files"].split("|"):
             assert (out / "symbols" / fn).exists(), fn
     html = (out / "preview.html").read_text(encoding="utf-8")

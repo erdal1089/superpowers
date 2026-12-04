@@ -26,6 +26,7 @@ def main(argv=None) -> int:
     render.svg_to_png(syms, out / "symbols", 2)
     rows = sprites.placement_rows(st)
     sprites.write_placement(rows, out / "placement.csv")
+    sprites.write_placement(sprites.transmitter_rows(st), out / "placement_transmitters.csv")
     preview.write(out, rows)
     print(f"background.png (1740x900) + @2x; {len(syms)} sembol PNG (+@2x); placement.csv {len(rows)} satır; preview.html")
     return 0

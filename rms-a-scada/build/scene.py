@@ -3,13 +3,13 @@
 import statics
 import symbols
 from iso import H, P, W
-from prims import pipe
+from prims import pipe_strokes
 from style import BG, defs
 
 _STATIC = {
     "filter": lambda s: statics.filter_(s.x, s.y),
-    "pt": lambda s: statics.pt(s.x, s.y, s.z),
-    "tt": lambda s: statics.tt(s.x, s.y, s.z),
+    "pt": lambda s: _neutral_symbol("pressure_tx", s),
+    "tt": lambda s: _neutral_symbol("temperature_tx", s),
     "pdt": lambda s: statics.pdt(s.x, s.y, s.z),
     "exchanger": lambda s: statics.exchanger(s.x, s.y),
     "fan": lambda s: statics.fan(s.x, s.y, s.axis),
@@ -39,8 +39,10 @@ def background_svg(st, states: dict | None = None) -> str:
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
            defs(), f'<rect width="{W}" height="{H}" fill="{BG}"/>']
     out += [statics.skid(*s) for s in st.skids]
-    for p in sorted(st.pipes, key=lambda p: _PIPE_ORDER[p.kind]):
-        out.append(pipe(list(p.points), p.width_px, p.kind))
+    for rank in sorted(set(_PIPE_ORDER.values())):
+        group = [pipe_strokes(list(p.points), p.width_px, p.kind) for p in st.pipes if _PIPE_ORDER[p.kind] == rank]
+        for layer in range(3):
+            out += [g[layer] for g in group]
     items = [(s.x + s.y, _STATIC[s.kind](s)) for s in st.statics]
     items += [(i.x + i.y, instance_svg(i, (states or {}).get(i.tag))) for i in st.instances]
     out += [svg for _, svg in sorted(items, key=lambda t: t[0])]

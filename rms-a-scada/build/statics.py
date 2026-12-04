@@ -2,7 +2,7 @@
 
 from iso import P, S
 from prims import (R_MAJ, R_MIN, box, end_ellipse, f, flange, hcyl, pathd, poly, shadow, tube, vcyl, TONES)
-from style import STEEL as T
+from style import COLOR, ROSEMOUNT, STEEL as T
 
 PIPE_Z = 3.0
 
@@ -36,7 +36,7 @@ def filter_(x, y) -> str:
     return s
 
 
-def _head(x, y, z, face="x") -> str:
+def _head(x, y, z, state=None) -> str:
     """Transmitter electronics head: round housing, threaded front cover with dark glass,
     side cable entry. Bottom of head at height z."""
     X, Y = P(x, y, z + 0.55)
@@ -48,10 +48,12 @@ def _head(x, y, z, face="x") -> str:
     s += tube(a, b, 5, TONES["steel"])
     s += end_ellipse(b[0], b[1], 0.26, "y", T["s1"], T["s3"], 0.8)
     # housing body (vertical drum)
-    s += vcyl(x, y, z, 1.1, r, dome=False)
+    fill = f"g-state-{state}-v" if state else "g-rosemount"
+    cover = COLOR[state] if state else ROSEMOUNT
+    s += vcyl(x, y, z, 1.1, r, fill_id=fill, dome=False)
     # front cover facing +x
     cx, cy = P(x + r * 0.9, y, z + 0.55)
-    s += end_ellipse(cx, cy, 0.55, "x", T["s2"], T["s3"], 1.2)
+    s += end_ellipse(cx, cy, 0.55, "x", cover, T["s3"], 1.2)
     s += end_ellipse(cx + 0.6, cy + 0.35, 0.4, "x", T["lcd"], "#5c6670", 0.8)
     s += f'<path d="{pathd([(cx - 1.6, cy - 1.8), (cx + 0.4, cy - 0.6)])}" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.2"/>'
     return s
@@ -73,19 +75,19 @@ def _hexnut(x, y, z, r=0.42, h=0.35) -> str:
     return s
 
 
-def pt(x, y, z) -> str:
+def pt(x, y, z, state=None) -> str:
     """Pressure transmitter on a pipe whose centreline is at height z."""
     zt = z + 0.5
     return (_neck(x, y, zt - 0.2, zt + 0.25, 0.18) + _hexnut(x, y, zt + 0.25)
-            + _neck(x, y, zt + 0.6, zt + 1.3, 0.34) + _head(x, y, zt + 1.3))
+            + _neck(x, y, zt + 0.6, zt + 1.3, 0.34) + _head(x, y, zt + 1.3, state))
 
 
-def tt(x, y, z) -> str:
+def tt(x, y, z, state=None) -> str:
     """Temperature transmitter on a thermowell (longer stem than PT)."""
     zt = z + 0.5
     return (_neck(x, y, zt - 0.2, zt + 0.35, 0.22) + _hexnut(x, y, zt + 0.35, 0.36, 0.3)
             + _neck(x, y, zt + 0.65, zt + 2.0, 0.14) + _neck(x, y, zt + 2.0, zt + 2.3, 0.3)
-            + _head(x, y, zt + 2.3))
+            + _head(x, y, zt + 2.3, state))
 
 
 def pdt(x, y, z) -> str:

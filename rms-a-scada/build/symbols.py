@@ -9,7 +9,7 @@ from style import COLOR, STATES, STEEL as T, mix
 SYMBOLS = {
     "valve_actuated": STATES,
     "valve_manual": STATES,
-    "regulator": ("open", "closed", "unknown"),
+    "regulator": STATES,
     "slam_shut": ("open", "closed", "unknown"),
     "psv": ("open", "closed", "unknown"),
     "pressure_switch": ("open", "closed", "unknown"),
@@ -18,6 +18,8 @@ SYMBOLS = {
     "turbine_meter": ("open", "fault", "unknown"),
     "usm": ("open", "fault", "unknown"),
     "fuel_meter": ("open", "fault", "unknown"),
+    "pressure_tx": STATES,
+    "temperature_tx": STATES,
 }
 
 # (left, top, width, height) in local px; covers every state and the fault badge.
@@ -35,8 +37,8 @@ _BOX = {
     ("psv", "y"): (-10, -44, 40, 49),
     ("pressure_switch", "x"): (-13, -37, 34, 39),
     ("pressure_switch", "y"): (-13, -37, 34, 39),
-    ("heater", "x"): (-55, -97, 118, 135),
-    ("heater", "y"): (-55, -97, 118, 135),
+    ("heater", "x"): (-43, -79, 94, 110),
+    ("heater", "y"): (-43, -79, 94, 110),
     ("pump", "x"): (-37, -35, 64, 58),
     ("pump", "y"): (-19, -35, 64, 58),
     ("turbine_meter", "x"): (-25, -36, 58, 58),
@@ -45,6 +47,10 @@ _BOX = {
     ("usm", "y"): (-29, -37, 66, 61),
     ("fuel_meter", "x"): (-22, -34, 52, 53),
     ("fuel_meter", "y"): (-22, -34, 52, 53),
+    ("pressure_tx", "x"): (-12, -44, 37, 47),
+    ("pressure_tx", "y"): (-12, -44, 37, 47),
+    ("temperature_tx", "x"): (-12, -53, 37, 56),
+    ("temperature_tx", "y"): (-12, -53, 37, 56),
 }
 
 
@@ -185,25 +191,29 @@ def _pressure_switch(state, axis):
     return s
 
 
+# boiler geometry (world units, local u along the boiler); layout.py connects pipes to these
+HEATER_Z, HEATER_R, HEATER_HALF, HEATER_BURNER = 2.1, 1.4, 2.8, 3.8
+
+
 def _heater(state, axis):
     """Fire-tube boiler on saddles: coloured shell, steel burner box at +u, stack at -u."""
-    z = 2.6
-    s = shadow(0, 0, 2.2, 0)
-    for u in (-2.6, 2.6):
-        x0, y0, _ = W(u - 0.4, -1.4, 0, axis)
-        x1, y1, _ = W(u + 0.4, 1.4, 0, axis)
-        s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), 0, 1.2, T["s2"], T["s3"], T["s0"])
-    s += _body_cyl(state, -3.6, 3.6, 1.85, axis, z)
+    z, r, hl, bu = HEATER_Z, HEATER_R, HEATER_HALF, HEATER_BURNER
+    s = shadow(0, 0, 1.7, 0)
+    for u in (-hl + 0.8, hl - 0.8):
+        x0, y0, _ = W(u - 0.32, -1.05, 0, axis)
+        x1, y1, _ = W(u + 0.32, 1.05, 0, axis)
+        s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), 0, z - r * 0.6, T["s2"], T["s3"], T["s0"])
+    s += _body_cyl(state, -hl, hl, r, axis, z)
     # burner housing at +u end (steel) with flame window
-    x0, y0, _ = W(3.6, -1.1, 0, axis)
-    x1, y1, _ = W(4.9, 1.1, 0, axis)
-    s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), 1.4, 3.9, T["s1"], T["s3"], T["s2"], T["edge"])
-    wx, wy = P(*W(4.9, 0, 2.6, axis)) if axis == "x" else P(*W(4.9, 1.1, 2.6, axis))
-    s += f'<circle cx="{f(wx)}" cy="{f(wy)}" r="3.2" fill="{T["lcd"]}" stroke="{T["s3"]}" stroke-width="1"/>'
+    x0, y0, _ = W(hl, -0.85, 0, axis)
+    x1, y1, _ = W(bu, 0.85, 0, axis)
+    s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), 1.0, 3.0, T["s1"], T["s3"], T["s2"], T["edge"])
+    wx, wy = P(*W(bu, 0, 2.0, axis)) if axis == "x" else P(*W(bu, 0.85, 2.0, axis))
+    s += f'<circle cx="{f(wx)}" cy="{f(wy)}" r="2.6" fill="{T["lcd"]}" stroke="{T["s3"]}" stroke-width="1"/>'
     # stack
-    s += vcyl(*W(-2.6, 0, 0, axis)[:2], z + 1.6, 3.2, 0.42, dome=False)
+    s += vcyl(*W(-hl + 0.8, 0, 0, axis)[:2], z + r - 0.2, 2.5, 0.34, dome=False)
     # combustion-air fan beside the burner (always steel; part of this sprite so nothing hides it)
-    fx, fy, _ = W(4.2, 2.3, 0, axis)
+    fx, fy, _ = W(bu - 0.6, 1.8, 0, axis)
     s += statics.fan(fx, fy, "y" if axis == "x" else "x")
     return s
 
@@ -272,10 +282,19 @@ def _usm(state, axis):
     return s
 
 
+def _pressure_tx(state, axis):
+    return statics.pt(0, 0, 0, state)
+
+
+def _temperature_tx(state, axis):
+    return statics.tt(0, 0, 0, state)
+
+
 _DRAW = {
     "valve_actuated": _valve_actuated, "valve_manual": _valve_manual, "regulator": _regulator,
     "slam_shut": _slam_shut, "psv": _psv, "pressure_switch": _pressure_switch, "heater": _heater,
     "pump": _pump, "turbine_meter": _turbine_meter, "usm": _usm, "fuel_meter": _fuel_meter,
+    "pressure_tx": _pressure_tx, "temperature_tx": _temperature_tx,
 }
 
 

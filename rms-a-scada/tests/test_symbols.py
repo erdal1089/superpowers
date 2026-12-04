@@ -7,7 +7,7 @@ import symbols
 EXPECTED = {
     "valve_actuated": style.STATES,
     "valve_manual": style.STATES,
-    "regulator": ("open", "closed", "unknown"),
+    "regulator": style.STATES,
     "slam_shut": ("open", "closed", "unknown"),
     "psv": ("open", "closed", "unknown"),
     "pressure_switch": ("open", "closed", "unknown"),
@@ -16,6 +16,8 @@ EXPECTED = {
     "turbine_meter": ("open", "fault", "unknown"),
     "usm": ("open", "fault", "unknown"),
     "fuel_meter": ("open", "fault", "unknown"),
+    "pressure_tx": style.STATES,
+    "temperature_tx": style.STATES,
 }
 
 
@@ -82,4 +84,16 @@ def test_no_text_and_wellformed():
 
 def test_y_axis_differs():
     for sym in symbols.SYMBOLS:
+        if sym in ("pressure_tx", "temperature_tx"):
+            continue  # vertical instruments look the same on either pipe axis
         assert symbols.draw(sym, "open", "y") != symbols.draw(sym, "open", "x"), sym
+
+
+def test_heater_more_compact():
+    l, t, w, h = symbols.local_box("heater", "y")
+    assert w * h < 0.75 * 118 * 135, (w, h)
+
+
+def test_transmitter_neutral_is_rosemount_blue():
+    assert "g-rosemount" in symbols.draw("pressure_tx", None)
+    assert "g-rosemount" not in symbols.draw("pressure_tx", "open")

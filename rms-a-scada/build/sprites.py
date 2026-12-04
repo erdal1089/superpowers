@@ -27,6 +27,23 @@ def placement_rows(st) -> list[dict]:
     return rows
 
 
+TX_SYM = {"pt": "pressure_tx", "tt": "temperature_tx"}
+
+
+def transmitter_rows(st) -> list[dict]:
+    """Optional sprites for PT/TT heads (blue in the background); may overlap other sprites."""
+    from scene import anchor
+    rows = []
+    for s in st.statics:
+        if s.kind in TX_SYM and s.tag:
+            sym = TX_SYM[s.kind]
+            X, Y = anchor(s.x, s.y, s.z)
+            l, t, w, h = symbols.local_box(sym, "x")
+            files = "|".join(f"{sym}__{k}.png" for k in symbols.SYMBOLS[sym])
+            rows.append({"tag": s.tag, "symbol": sym, "files": files, "x": X + l, "y": Y + t, "w": w, "h": h})
+    return rows
+
+
 def write_placement(rows, path) -> None:
     with open(path, "w", encoding="utf-8", newline="") as fh:
         wr = csv.DictWriter(fh, fieldnames=["tag", "symbol", "files", "x", "y", "w", "h"], delimiter=";")
@@ -43,7 +60,8 @@ def sprite_svg(sym: str, axis: str, state) -> str:
 def symbol_svgs(st) -> dict[str, str]:
     """File stem (no extension) -> sprite SVG, for every symbol/axis used in the station."""
     out = {}
-    for sym, axis in sorted({(i.sym, i.axis) for i in st.instances}):
+    used = {(i.sym, i.axis) for i in st.instances} | {(TX_SYM[s.kind], "x") for s in st.statics if s.kind in TX_SYM}
+    for sym, axis in sorted(used):
         for s in symbols.SYMBOLS[sym]:
             out[f"{file_stem(sym, axis)}__{s}"] = sprite_svg(sym, axis, s)
     return out

@@ -60,3 +60,20 @@ def test_rows_fit_two_lines():
         assert 0 <= a["x"] and a["x"] + a["w"] <= 1740 and 0 <= a["y"] and a["y"] + a["h"] <= 900, a
         for b in rows[i + 1:]:
             assert not (a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]), (a["tag"], b["tag"])
+
+
+def test_pipe_layers_merged():
+    """All dark strokes of a pipe kind come before any mid stroke, so junctions read as one pipe."""
+    from style import STEEL as T
+    bg = scene.background_svg(layout.station())
+    for d, m in ((T["pipe_d"], T["pipe"]), (T["hot_d"], T["hot"]), (T["cold_d"], T["cold"])):
+        last_dark = bg.rfind(f'fill="none" stroke="{d}"')
+        first_mid = bg.find(f'fill="none" stroke="{m}"')
+        assert -1 < last_dark < first_mid, (d, m)
+
+
+def test_transmitter_rows():
+    rows = sprites.transmitter_rows(layout.station())
+    assert len(rows) == 20 and len({r["tag"] for r in rows}) == 20
+    assert all(r["files"].split("|")[0] in ("pressure_tx__open.png", "temperature_tx__open.png") for r in rows)
+    assert all(isinstance(r[k], int) for r in rows for k in ("x", "y", "w", "h"))
