@@ -24,21 +24,71 @@ def y_byp(cfg) -> float:
     return max(line_ys(cfg)) + 4.0
 
 
-def _section_shifts(cfg) -> dict:
-    return {k["hedef"]: k["dx"] or k["dy"] for k in cfg.kaydir if ":" not in k["hedef"]}
+class Shifts:
+    """kaydir entries, sorted by kind. eq: final tag -> along-axis offset."""
+
+    def __init__(self):
+        self.eq: dict[str, float] = {}
+        self.line: dict[tuple[int, int], float] = {}
+        self.section: dict[int, float] = {}
+        self.front: dict[str, tuple[float, float]] = {}
 
 
-def layout_main(cfg, tags) -> tuple[Station, list]:
+def resolve_shifts(cfg, axes: dict[str, str]) -> Shifts:
+    """axes: tag -> pipe axis of every instance (from an unshifted layout)."""
+    import difflib
+
+    from config import ConfigError
+    name = cfg.dosya_adi + ".toml"
+    sh = Shifts()
+    targets = list(axes) + ["isitma", "yakit"] + [f"bolum:{n}" for n in range(1, len(cfg.bolumler) + 1)] + \
+        [f"bolum:{n}/hat:{k}" for n, s in enumerate(cfg.bolumler, 1) for k in range(1, s.hat + 1)]
+    for i, k in enumerate(cfg.kaydir, 1):
+        h, dx, dy = k["hedef"], k["dx"], k["dy"]
+        where = f"{name}: kaydir[{i}]"
+        if h not in targets:
+            near = difflib.get_close_matches(h, targets, n=3, cutoff=0.5)
+            hint = f" Bunu mu demek istediniz: {', '.join(near)}?" if near else ""
+            raise ConfigError(f"{where}.hedef: '{h}' diye bir ekipman/hat/bölüm yok.{hint}")
+        if h in ("isitma", "yakit"):
+            sh.front[h] = (dx, dy)
+        elif h.startswith("bolum:") and "/hat:" in h:
+            n, kk = h[6:].split("/hat:")
+            if dx:
+                raise ConfigError(f"{where}: hat yalnızca dy ile kayar; bölümü x'te kaydırmak için 'bolum:{n}' kullanın")
+            sh.line[(int(n), int(kk))] = dy
+        elif h.startswith("bolum:"):
+            if dy:
+                raise ConfigError(f"{where}: bölüm yalnızca dx ile kayar; hatları için 'bolum:N/hat:K' kullanın")
+            sh.section[int(h[6:])] = dx
+        else:
+            along, across = (dx, dy) if axes[h] == "x" else (dy, dx)
+            if across:
+                raise ConfigError(f"{where}: {h} yalnızca üstünde durduğu hat boyunca kayabilir "
+                                  f"({'dx' if axes[h] == 'x' else 'dy'}); hattı kaydırmak için 'bolum:N/hat:K' kullanın")
+            sh.eq[h] = along
+    return sh
+
+
+def layout_main(cfg, tags, sh: Shifts | None = None) -> tuple[Station, list]:
     """Main skid: inlet, sections, shared headers, bypasses, exit. Returns (station, section blocks)."""
+    sh = sh or Shifts()
     ctx = {"y_mid": y_mid(cfg), "y_byp": y_byp(cfg)}
-    shifts = _section_shifts(cfg)
+    shifts = sh.eq
     st = Station()
     blocks = []
     inlet = M.inlet(cfg, X_FIRST_HEADER, tags, shifts, ctx)
     x = X_FIRST_HEADER
     ys_all = line_ys(cfg)
-    for sec in cfg.bolumler:
-        blk = build_section(sec, x, ys_all[:sec.hat], tags, shifts, ctx)
+    links = []
+    for n, sec in enumerate(cfg.bolumler, 1):
+        gap = sh.section.get(n, 0.0)
+        if gap:
+            links.append((x, x + gap))
+            x += gap
+        ys = [ctx["y_mid"]] if sec.tip == "usm_control" else ys_all[:sec.hat]
+        ys = [y + sh.line.get((n, k), 0.0) for k, y in enumerate(ys, 1)]
+        blk = build_section(sec, x, ys, tags, shifts, ctx)
         blocks.append(blk)
         x += blk.width
     ex = M.exit_(cfg, x, tags, shifts, ctx)
@@ -55,6 +105,8 @@ def layout_main(cfg, tags) -> tuple[Station, list]:
                 header_ys[xa].add(ya)
                 header_ys[xb].add(ya)
     hdr_pipes = [Pipe(((hx, min(v), M.PZ), (hx, max(v), M.PZ)), 11) for hx, v in sorted(header_ys.items())]
+    # a pushed section leaves two headers: join them on the middle row
+    hdr_pipes += [Pipe(((a, ctx["y_mid"], M.PZ), (b, ctx["y_mid"], M.PZ)), 11) for a, b in links]
 
     for part in [inlet] + blocks + [ex]:
         st.instances += part.instances
@@ -67,20 +119,31 @@ def layout_main(cfg, tags) -> tuple[Station, list]:
 
 def layout(cfg) -> Station:
     """Whole station: main skid, front skid (boilers/pumps, fuel line) and their connections."""
+    dry, _ = layout_main(cfg, TagMap(cfg.tag))
+    dry_axes = {i.tag: i.axis for i in dry.instances}
+    if cfg.isitma:
+        dry_axes.update({f"Kazan-{i}": "y" for i in range(1, cfg.isitma["kazan"] + 1)})
+        dry_axes.update({f"Pompa-{i}": "x" for i in range(1, cfg.isitma["pompa"] + 1)})
+    if cfg.yakit:
+        dry_axes.update({t: "x" for t in cfg.yakit["slam_shut"]})
+        dry_axes.update({t: "x" for t in (cfg.yakit["vana"], cfg.yakit["bypass"], "Yakıt sayacı") if t})
+    sh = resolve_shifts(cfg, dry_axes)
     tags = TagMap(cfg.tag)
-    st, blocks = layout_main(cfg, tags)
-    shifts = _section_shifts(cfg)
+    st, blocks = layout_main(cfg, tags, sh)
+    shifts = sh.eq
     x_first, x_last = blocks[0].gas_in.x, blocks[-1].gas_out.x
     f0 = y_byp(cfg) + 4.0
     reg = next((b for b in blocks if b.hot_x is not None), None)
     parts = []
     if cfg.yakit:
         # fuel tap: extend the outlet header down to the fuel row
-        st.pipes.append(Pipe(((x_last, blocks[-1].gas_out.y0, M.PZ), (x_last, f0 + F.D_FUEL, M.PZ)), 11))
-        parts.append(F.fuel(cfg, x_last, x_first, f0, tags, shifts))
+        fuel_dy = sh.front.get("yakit", (0.0, 0.0))[1]
+        st.pipes.append(Pipe(((x_last, blocks[-1].gas_out.y0, M.PZ), (x_last, f0 + F.D_FUEL + fuel_dy, M.PZ)), 11))
+        parts.append(F.fuel(cfg, x_last, x_first, f0, tags, shifts, *sh.front.get("yakit", (0.0, 0.0))))
     if reg is not None and cfg.isitma:
         ys_reg = reg.ys
-        parts.append(F.heating(cfg, x_first, f0, reg.hot_x, reg.cold_x, ys_reg, tags, shifts, bool(cfg.yakit)))
+        parts.append(F.heating(cfg, x_first, f0, reg.hot_x, reg.cold_x, ys_reg, tags, shifts, bool(cfg.yakit),
+                               *sh.front.get("isitma", (0.0, 0.0)), fuel_dy=sh.front.get("yakit", (0.0, 0.0))[1]))
     for part in parts:
         st.instances += part.instances
         st.statics += part.statics

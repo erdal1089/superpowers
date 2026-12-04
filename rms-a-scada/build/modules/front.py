@@ -20,10 +20,11 @@ def heater_xs(x_first, n):
     return [x_first + HEATER_DX0 + HEATER_DX * i for i in range(n)]
 
 
-def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel) -> Block:
+def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel, dx=0.0, dy=0.0, fuel_dy=0.0) -> Block:
+    """dx/dy (kaydir "isitma") move boilers and pumps; the corridor headers stay on their rows."""
     blk = Block()
-    y_hot, y_cold, hy, yp = f0 + D_HOT_HDR, f0 + D_COLD_HDR, f0 + D_HEATER, f0 + D_PUMP
-    xs = heater_xs(x_first, cfg.isitma["kazan"])
+    y_hot, y_cold, hy, yp = f0 + D_HOT_HDR, f0 + D_COLD_HDR, f0 + D_HEATER + dy, f0 + D_PUMP + dy
+    xs = heater_xs(x_first + dx, cfg.isitma["kazan"])
     P = blk.pipes.append
     P(Pipe(((hot_x, min(ys_reg) + 1.2, WZ_HOT), (hot_x, y_hot, WZ_HOT)), 7, "hot"))
     P(Pipe(((cold_x, min(ys_reg) - 1.2, WZ_COLD), (cold_x, y_cold, WZ_COLD)), 7, "cold"))
@@ -42,14 +43,16 @@ def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel) ->
                 (xh, yp, WZ_HOT), (xp + 1.2, yp, WZ_HOT)), 6, "hot"))
         P(Pipe(((xp, yp - 0.55, WZ_HOT + 1.4), (xp, y_hot, WZ_HOT + 1.4), (xp, y_hot, WZ_HOT)), 6, "hot"))
         if with_fuel:
-            P(Pipe(((xh, f0 + D_FUEL_HDR, 2.0), (xh, hy + HEATER_BURNER, 2.0)), 5, "fuel"))
+            P(Pipe(((xh, f0 + D_FUEL_HDR + fuel_dy, 2.0), (xh, hy + HEATER_BURNER, 2.0)), 5, "fuel"))
     return blk
 
 
-def fuel(cfg, x_last, x_first, f0, tags, shifts) -> Block:
-    g, blk, y = FUEL, Block(), f0 + D_FUEL
+def fuel(cfg, x_last, x_first, f0, tags, shifts, dx=0.0, dy=0.0) -> Block:
+    """dx/dy (kaydir "yakit") move the fuel equipment; the tap stays on the outlet header."""
+    g, blk, y = FUEL, Block(), f0 + D_FUEL + dy
+    f0 = f0 + dy
     y_hdr = f0 + D_FUEL_HDR
-    X = lambda k: x_last + g[k]
+    X = lambda k: x_last + dx + g[k]
     P = blk.pipes.append
     slams = cfg.yakit["slam_shut"]
     P(Pipe(((x_last, y, PZ), (X("split"), y, PZ)), 7, "fuel"))

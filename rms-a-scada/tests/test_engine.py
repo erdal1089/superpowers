@@ -86,3 +86,68 @@ def test_no_heating_block_without_section():
     st = engine.layout(c)
     assert not [i for i in st.instances if i.sym in ("heater", "pump")]
     assert not [p for p in st.pipes if p.kind in ("hot", "cold")]
+
+
+def shifted(*ks):
+    return variant(kaydir=[dict({"dx": 0.0, "dy": 0.0}, **k) for k in ks])
+
+
+def by_tag(st):
+    return {i.tag: i for i in st.instances}
+
+
+def test_shift_equipment_along_pipe():
+    base, st = by_tag(engine.layout(golbasi())), engine.layout(shifted({"hedef": "602R", "dx": 1.5}))
+    t = by_tag(st)
+    assert t["602R"].x == base["602R"].x + 1.5 and t["602R"].y == base["602R"].y
+    assert any(p.points[0][1] == p.points[-1][1] == t["602R"].y
+               and min(p.points[0][0], p.points[-1][0]) < t["602R"].x < max(p.points[0][0], p.points[-1][0])
+               for p in st.pipes)
+
+
+def test_shift_equipment_across_rejected():
+    import pytest
+    with pytest.raises(config.ConfigError) as e:
+        engine.layout(shifted({"hedef": "602R", "dy": 1.0}))
+    assert "bolum:" in str(e.value)
+
+
+def test_shift_line_moves_everything():
+    base = engine.layout(golbasi())
+    st = engine.layout(shifted({"hedef": "bolum:3/hat:2", "dy": 1.0}))
+    b, t = by_tag(base), by_tag(st)
+    for tag in ("502A", "FT-2", "502B"):
+        assert t[tag].y == b[tag].y + 1.0
+    assert t["501A"].y == b["501A"].y
+    pt = {s.tag: s for s in st.statics if s.tag}
+    assert pt["PT-HAT2"].y == b["502A"].y + 1.0
+
+
+def test_shift_section_pushes_followers():
+    b = by_tag(engine.layout(golbasi()))
+    t = by_tag(engine.layout(shifted({"hedef": "bolum:2", "dx": 3.0})))
+    assert t["301B"].x == b["301B"].x
+    for tag in ("504A", "USM", "501A", "601R", "211A"):
+        assert t[tag].x == b[tag].x + 3.0
+
+
+def test_shift_front_blocks():
+    b = by_tag(engine.layout(golbasi()))
+    t = by_tag(engine.layout(shifted({"hedef": "isitma", "dx": -2.0}, {"hedef": "yakit", "dy": 1.0})))
+    assert t["Kazan-1"].x == b["Kazan-1"].x - 2.0 and t["Pompa-2"].x == b["Pompa-2"].x - 2.0
+    assert t["710"].y == b["710"].y + 1.0 and t["761B-SS"].y == b["761B-SS"].y + 1.0
+
+
+def test_shift_unknown_target():
+    import pytest
+    with pytest.raises(config.ConfigError) as e:
+        engine.layout(shifted({"hedef": "620R", "dx": 1.0}))
+    assert "602R" in str(e.value) or "603R" in str(e.value)
+
+
+def test_check_sees_shifted():
+    import pytest
+    st = engine.layout(shifted({"hedef": "602R", "dx": -10.0}))
+    with pytest.raises(ValueError) as e:
+        layout.check(st)
+    assert "602R" in str(e.value)

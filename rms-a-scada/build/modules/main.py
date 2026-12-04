@@ -17,7 +17,12 @@ EXIT = dict(sw=6.0, valve=11.5, pt=15.5, tt=18.5, end=21.0, supports=(4.3, 20.0)
 
 def _inst(blk, tags, shifts, default, sym, x, y, axis="x", z=PZ):
     tag = tags.get(default)
-    blk.instances.append(Instance(tag, sym, x + shifts.get(tag, 0.0), y, z, axis))
+    d = shifts.get(tag, 0.0)
+    if axis == "x":
+        x += d
+    else:
+        y += d
+    blk.instances.append(Instance(tag, sym, x, y, z, axis))
     return tag
 
 
@@ -54,7 +59,7 @@ def filter_(sec, x0, ys, tags, shifts, ctx) -> Block:
 
 
 def usm_control(sec, x0, ys, tags, shifts, ctx) -> Block:
-    g, blk, y = USM, Block(), ctx["y_mid"]
+    g, blk, y = USM, Block(), ys[0]
     _lines(blk, x0, g["width"], [y])
     _inst(blk, tags, shifts, "504A", "valve_manual", x0 + g["a"], y)
     _inst(blk, tags, shifts, "USM", "usm", x0 + g["usm"], y)
