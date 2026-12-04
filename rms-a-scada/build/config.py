@@ -69,7 +69,7 @@ _CIKIS = {"vana": ("str", "211A"), "psv": ("str", "608A"), "basinc_anahtari": (_
           "pt": ("bool", True), "tt": ("bool", True)}
 _ISITMA = {"kazan": (_int(1, 4), 3), "pompa": (_int(1, 3), 3), "pid_grubu": ("bool", False)}
 _YAKIT = {"slam_shut": (_list(0, 2), DEFAULT_SLAMS), "sayac": ("bool", True), "vana": ("str", "710"), "bypass": ("str", "700"),
-          "pt": ("bool", True), "tt": ("bool", True)}
+          "vana2": ("str", ""), "pt": ("bool", True), "tt": ("bool", True), "sonra": (_int(1, 99), None)}
 _ARA_PSV = {"sonra": (_int(1, 99), REQ), "tag": ("str", REQ)}
 _KAYDIR = {"hedef": ("str", REQ), "dx": ("num", 0.0), "dy": ("num", 0.0)}
 _TOP = {"istasyon", "dosya_adi", "olcek", "orijin", "giris", "bolum", "ara_psv", "cikis", "isitma", "yakit", "tag", "kaydir"}
@@ -149,6 +149,8 @@ def parse_station(data: dict, name: str) -> StationConfig:
     if any(s.tip == "heating_regulation" for s in bolumler) and isitma is None:
         _err(name, "isitma", "heating_regulation bölümü var ama [isitma] tablosu yok")
     yakit = _table(name, "yakit", _YAKIT, data["yakit"]) if "yakit" in data else None
+    if yakit and "sonra" in yakit and yakit["sonra"] >= len(bolumler):
+        _err(name, "yakit.sonra", f"1–{len(bolumler) - 1} arası olmalı (yakıt hangi bölümden sonraki header'dan alınır)")
     ara = [_table(name, f"ara_psv[{i}]", _ARA_PSV, a) for i, a in enumerate(data.get("ara_psv", []), 1)]
     for i, a in enumerate(ara, 1):
         if a["sonra"] >= len(bolumler):

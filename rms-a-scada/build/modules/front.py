@@ -7,7 +7,7 @@ from modules.main import PZ, WZ_COLD, WZ_HOT, _inst
 from symbols import HEATER_BURNER, HEATER_HALF, HEATER_R, HEATER_Z
 
 # rows (offsets from f0 = bypass line + 4)
-D_HOT_HDR, D_COLD_HDR, D_PUMP, D_HEATER = -1.0, 0.8, 3.0, 14.0
+D_HOT_HDR, D_COLD_HDR, D_PUMP, D_HEATER, D_COLLECTOR = -1.0, 0.8, 3.0, 14.0, 6.0
 D_FUEL, D_FUEL_A, D_FUEL_B, D_FUEL_BYP, D_FUEL_HDR, D_FRONT_DEPTH = 8.0, 5.0, 11.5, 14.5, 22.0, 24.0
 HEATER_DX, HEATER_DX0, PUMP_DX, PID_DX = 15.0, 2.0, 13.0, 12.0   # heater x0 relative to the first header
 PID_DY, PID_HALF = 6.5, 3.5            # PID group: branch spacing (y) and half length (x)
@@ -16,6 +16,7 @@ HEATING_RIGHT, FUEL_CLEAR = 6.5, 2.0   # boiler block's right reach past the las
 FUEL = dict(split=-6.5, ss=-10.5, join=-15.0, fm=-19.5, pt=-23.2, tt=-26.2, valve=-30.5,
             byp1=-16.0, byp_valve=-25.5, byp0=-34.5, down=-48.5)
 FRONT_X0, FRONT_X1 = -12.0, -5.5     # front skid: first header + X0 .. last header + X1
+VALVE2_PITCH = 6.5
 
 
 def heater_xs(x_first, n):
@@ -34,7 +35,8 @@ def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel, dx
     pumps_x = [xh - PUMP_DX for xh in xs[:n_pumps]]
     pid_x = max(xs) + PID_DX if cfg.isitma["pid_grubu"] else None
     # corridor headers span the riser and every consumer, wherever the regulation section sits
-    hot_span = [hot_x] + pumps_x + xs[n_pumps:] + ([pid_x] if pid_x is not None else [])
+    collector = n_pumps < len(xs)     # fewer pumps than boilers: boilers feed a common collector
+    hot_span = [hot_x] + pumps_x + ([pid_x] if pid_x is not None else [])
     cold_span = [cold_x] + [xh - 1.0 for xh in xs]
     P(Pipe(((min(hot_span), y_hot, WZ_HOT), (max(hot_span), y_hot, WZ_HOT)), 7, "hot"))
     P(Pipe(((min(cold_span), y_cold, WZ_COLD), (max(cold_span), y_cold, WZ_COLD)), 7, "cold"))
@@ -57,16 +59,22 @@ def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel, dx
         P(Pipe(((xh - 1.0, y_cold, WZ_COLD), (xh - 1.0, hy - HEATER_HALF, WZ_COLD),
                 (xh - 1.0, hy - HEATER_HALF, HEATER_Z)), 6, "cold"))
         z_top = HEATER_Z + HEATER_R
-        if i <= n_pumps:      # boiler outlet -> its pump -> hot header
-            P(Pipe(((xh, hy - 1.2, z_top), (xh, hy - HEATER_HALF - 1.0, z_top), (xh, hy - HEATER_HALF - 1.0, WZ_HOT),
-                    (xh, yp, WZ_HOT), (xp + 1.2, yp, WZ_HOT)), 6, "hot"))
+        drop = ((xh, hy - 1.2, z_top), (xh, hy - HEATER_HALF - 1.0, z_top), (xh, hy - HEATER_HALF - 1.0, WZ_HOT))
+        if collector:         # boiler outlet -> common collector
+            P(Pipe(drop + ((xh, f0 + D_COLLECTOR + dy, WZ_HOT),), 6, "hot"))
+        else:                 # boiler outlet -> its own pump
+            P(Pipe(drop + ((xh, yp, WZ_HOT), (xp + 1.2, yp, WZ_HOT)), 6, "hot"))
+        if i <= n_pumps:      # pump discharge -> hot header
             P(Pipe(((xp, yp - 0.55, WZ_HOT + 1.4), (xp, y_hot, WZ_HOT + 1.4), (xp, y_hot, WZ_HOT)), 6, "hot"))
-        else:                 # more boilers than pumps: outlet joins the hot header directly
-            P(Pipe(((xh, hy - 1.2, z_top), (xh, hy - HEATER_HALF - 1.0, z_top), (xh, hy - HEATER_HALF - 1.0, WZ_HOT),
-                    (xh, y_hot, WZ_HOT)), 6, "hot"))
+            if collector:     # pump suction from the collector, entering axially
+                yc = f0 + D_COLLECTOR + dy
+                P(Pipe(((xp + 3.0, yc, WZ_HOT), (xp + 3.0, yp, WZ_HOT), (xp + 1.2, yp, WZ_HOT)), 6, "hot"))
         if with_fuel:
             y_hdr = f0 + D_FUEL_HDR + fuel_dy
             P(Pipe(((xh, y_hdr, PZ), (xh, y_hdr, 2.0), (xh, hy + HEATER_BURNER, 2.0)), 5, "fuel"))
+    if collector:
+        yc = f0 + D_COLLECTOR + dy
+        P(Pipe(((min(pumps_x) + 3.0, yc, WZ_HOT), (max(xs), yc, WZ_HOT)), 7, "hot"))
     return blk
 
 
@@ -75,7 +83,9 @@ def fuel(cfg, x_last, x_first, f0, tags, shifts, dx=0.0, dy=0.0) -> Block:
     g, blk, y = FUEL, Block(), f0 + D_FUEL + dy
     f0 = f0 + dy
     y_hdr = f0 + D_FUEL_HDR
-    X = lambda k: x_last + dx + g[k]
+    extra = VALVE2_PITCH if cfg.yakit["vana2"] else 0.0
+    shifted = ("fm", "pt", "tt", "valve", "byp_valve", "byp0", "down")
+    X = lambda k: x_last + dx + g[k] - (extra if k in shifted else 0.0)
     P = blk.pipes.append
     slams = cfg.yakit["slam_shut"]
     P(Pipe(((x_last, y, PZ), (X("split"), y, PZ)), 7, "fuel"))
@@ -88,6 +98,8 @@ def fuel(cfg, x_last, x_first, f0, tags, shifts, dx=0.0, dy=0.0) -> Block:
         P(Pipe(((X("split"), y, PZ), (X("join"), y, PZ)), 7, "fuel"))
     x_end = x_first + HEATER_DX0 - 3.0
     P(Pipe(((X("join"), y, PZ), (X("down"), y, PZ), (X("down"), y_hdr, PZ), (x_end, y_hdr, PZ)), 7, "fuel"))
+    if cfg.yakit["vana2"]:      # valve upstream of the meter (some stations have one on each side)
+        _inst(blk, tags, shifts, cfg.yakit["vana2"], "valve_manual", X("join") - 4.5, y)
     if cfg.yakit["sayac"]:
         _inst(blk, tags, shifts, "Yakıt sayacı", "fuel_meter", X("fm"), y)
     if cfg.yakit["vana"]:

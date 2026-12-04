@@ -27,6 +27,8 @@ kazan = 4
 pompa = 2
 
 [yakit]
+sonra = 2                 # yakıt, 608A'nın bağlı olduğu header'dan (regülasyondan sonra) alınır
 slam_shut = ["761B-SS", "762B-SS"]
 vana = "710"              # eski ekranda sayacın iki yanındaki vanalar isimsiz
+vana2 = "710B"
 bypass = "700"

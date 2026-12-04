@@ -118,11 +118,37 @@ def test_fuel_transmitters_optional():
     assert not [s for s in st.statics if s.tag in ("PT-yakıt", "TT-yakıt")]
 
 
-def test_heater_without_pump_joins_hot_header():
-    c = dataclasses.replace(golbasi(), isitma=dict(golbasi().isitma, kazan=3, pompa=2))
+def test_fuel_second_valve():
+    c = dataclasses.replace(golbasi(), yakit=dict(golbasi().yakit, vana2="710B"))
+    t = tags(ok(c))
+    assert t["710B"].x > t["Yakıt sayacı"].x > t["710"].x
+    assert t["710B"].y == t["710"].y
+
+
+def test_fuel_tap_after_section():
+    c = dataclasses.replace(golbasi(), yakit=dict(golbasi().yakit, sonra=2))
     st = ok(c)
-    k3 = tags(st)["Kazan-3"]
-    y_hot = min(p.points[0][1] for p in st.pipes if p.kind == "hot" and p.width_px == 7
-                and p.points[0][1] == p.points[-1][1])
-    assert any(p.kind == "hot" and p.points[0][0] == k3.x and p.points[-1] == (k3.x, y_hot, p.points[-1][2])
-               for p in st.pipes), "Kazan-3 outlet runs straight to the hot header"
+    _, blocks = engine.layout_main(c, __import__("tags").TagMap({}), engine.Shifts())
+    x_tap, x_last = blocks[1].gas_out.x, blocks[-1].gas_out.x
+    f_row = engine.y_byp(c) + 4.0 + 8.0
+    verticals = [p for p in st.pipes if p.kind == "gas" and p.points[0][0] == p.points[-1][0]
+                 and max(p.points[0][1], p.points[-1][1]) >= f_row - 1e-6]
+    assert [p.points[0][0] for p in verticals] == [x_tap]
+
+
+def test_pump_collector_when_fewer_pumps():
+    c = dataclasses.replace(golbasi(), isitma=dict(golbasi().isitma, kazan=4, pompa=2))
+    st = ok(c)
+    hot = [p for p in st.pipes if p.kind == "hot"]
+    rows = {}
+    for p in hot:
+        for a, b in zip(p.points, p.points[1:]):
+            if a[1] == b[1] and a[2] == b[2] and a[0] != b[0] and a[1] > engine.y_byp(c):
+                rows.setdefault(a[1], []).append((min(a[0], b[0]), max(a[0], b[0])))
+    heaters = [i for i in st.instances if i.sym == "heater"]
+    y_hdr = min(rows)                      # the hot corridor header
+    collectors = {y: segs for y, segs in rows.items() if y != y_hdr}
+    # a collector row (not the corridor header) runs behind every boiler
+    assert any(all(any(lo <= h.x <= hi for lo, hi in segs) for h in heaters) for segs in collectors.values())
+    # and no boiler outlet runs straight to the corridor header any more
+    assert not any(p.points[0][0] == h.x and p.points[-1][1] == y_hdr for p in hot for h in heaters)

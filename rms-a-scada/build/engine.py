@@ -168,18 +168,22 @@ def layout(cfg) -> Station:
     reg = next((b for b in blocks if b.hot_x is not None), None)
     parts = []
     heat_dx = sh.front.get("isitma", (0.0, 0.0))[0]
+    # fuel is taken from the outlet header, or from the header after section `sonra`
+    tap_blk = blocks[cfg.yakit["sonra"] - 1] if cfg.yakit and cfg.yakit.get("sonra") else blocks[-1]
+    x_tap = tap_blk.gas_out.x
     fuel_dx, fuel_dy = sh.front.get("yakit", (0.0, 0.0))
     if cfg.yakit and cfg.isitma and reg is not None:
         # keep the fuel line right of the boiler block (short stations): push it out, the front skid widens
         xs = F.heater_xs(x_first + heat_dx, cfg.isitma["kazan"])
         reach = max(xs) + (F.PID_DX + F.PID_HALF + F.HEATING_RIGHT if cfg.isitma["pid_grubu"] else F.HEATING_RIGHT)
-        need = reach + F.FUEL_CLEAR - (x_last + fuel_dx + F.FUEL["down"])
+        down = F.FUEL["down"] - (F.VALVE2_PITCH if cfg.yakit["vana2"] else 0.0)
+        need = reach + F.FUEL_CLEAR - (x_tap + fuel_dx + down)
         if need > 0:
             fuel_dx += need
     if cfg.yakit:
         # fuel tap: extend the outlet header down to the fuel row
-        st.pipes.append(Pipe(((x_last, blocks[-1].gas_out.y0, M.PZ), (x_last, f0 + F.D_FUEL + fuel_dy, M.PZ)), 11))
-        parts.append(F.fuel(cfg, x_last, x_first, f0, tags, shifts, fuel_dx, fuel_dy))
+        st.pipes.append(Pipe(((x_tap, tap_blk.gas_out.y0, M.PZ), (x_tap, f0 + F.D_FUEL + fuel_dy, M.PZ)), 11))
+        parts.append(F.fuel(cfg, x_tap, x_first, f0, tags, shifts, fuel_dx, fuel_dy))
     if reg is not None and cfg.isitma:
         ys_reg = reg.ys
         parts.append(F.heating(cfg, x_first, f0, reg.hot_x, reg.cold_x, ys_reg, tags, shifts, bool(cfg.yakit),
@@ -189,7 +193,7 @@ def layout(cfg) -> Station:
         st.statics += part.statics
         st.pipes += part.pipes
     if parts:
-        st.skids.append((x_first + F.FRONT_X0, f0, x_last + max(0.0, fuel_dx) + F.FRONT_X1, f0 + F.D_FRONT_DEPTH))
+        st.skids.append((x_first + F.FRONT_X0, f0, max(x_last, x_tap + fuel_dx) + F.FRONT_X1, f0 + F.D_FRONT_DEPTH))
     _check_on_host(cfg, st, sh)
     tags.check(cfg.dosya_adi + ".toml")
     fit(st, cfg)

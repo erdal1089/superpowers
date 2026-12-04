@@ -44,7 +44,7 @@ hat = 3                           # 1–4
 # a_vanasi = true, pdt = true
 
 [[bolum]]
-tip = "usm_control"               # tek hat: 504A – USM – PT/TT – 504B
+tip = "usm_control"               # tek hat: 504A – USM – PT/TT – 504B (vanalar = false: vanasız USM)
 bypass = { vana = "511" }         # bu bölümü atlayan bypass hattı (her bölümde kullanılabilir)
 
 [[bolum]]
@@ -73,7 +73,7 @@ basinc_anahtari = ["PAH 608", "PAHH 211A", "PAHH 211B"]
 
 [isitma]                          # heating_regulation varsa zorunlu
 kazan = 3                         # 1–4
-pompa = 3                         # 1–3
+pompa = 3                         # 1–3 (pompa < kazan ise kazanlar ortak toplayıcıya bağlanır)
 pid_grubu = false                 # sıcak hatta PID grubu: OV-1 / PID-KV / OV-2 (2 oransal + 1 küresel vana)
 
 [yakit]
@@ -81,6 +81,9 @@ slam_shut = ["761B-SS", "762B-SS"]  # [] = yok
 sayac = true
 vana = "710"                        # "" = yok
 bypass = "700"                      # "" = yok
+vana2 = ""                          # sayacın diğer yanındaki ikinci vana (ör. "710B")
+# pt = true, tt = true              # yakıt hattı PT/TT
+# sonra = 2                         # yakıtı 2. bölümden sonraki header'dan al (verilmezse çıkış header'ı)
 
 [tag]                             # varsayılan tag → istasyon tag'i
 "301B" = "310"
