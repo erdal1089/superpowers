@@ -95,7 +95,7 @@ def layout_main(cfg, tags, sh: Shifts | None = None) -> tuple[Station, list]:
     """Main skid: inlet, sections, shared headers, bypasses, exit. Returns (station, section blocks)."""
     sh = sh or Shifts()
     ctx = {"y_mid": y_mid(cfg), "y_byp": y_byp(cfg)}
-    shifts = sh.eq
+    shifts = dict(sh.eq, __tip__=cfg.tip)
     st = Station()
     blocks = []
     inlet = M.inlet(cfg, X_FIRST_HEADER, tags, shifts, ctx)
@@ -162,7 +162,7 @@ def layout(cfg) -> Station:
     sh = resolve_shifts(cfg, dry_axes, dry_syms)
     tags = TagMap(cfg.tag)
     st, blocks = layout_main(cfg, tags, sh)
-    shifts = sh.eq
+    shifts = dict(sh.eq, __tip__=cfg.tip)
     x_first, x_last = blocks[0].gas_in.x, blocks[-1].gas_out.x
     f0 = y_byp(cfg) + 4.0
     reg = next((b for b in blocks if b.hot_x is not None), None)
@@ -176,14 +176,14 @@ def layout(cfg) -> Station:
         # keep the fuel line right of the boiler block (short stations): push it out, the front skid widens
         xs = F.heater_xs(x_first + heat_dx, cfg.isitma["kazan"])
         reach = max(xs) + (F.PID_DX + F.PID_HALF + F.HEATING_RIGHT if cfg.isitma["pid_grubu"] else F.HEATING_RIGHT)
-        down = F.FUEL["down"] - (F.VALVE2_PITCH if cfg.yakit["vana2"] else 0.0)
+        down = F.fuel_offsets(cfg)["down"]
         need = reach + F.FUEL_CLEAR - (x_tap + fuel_dx + down)
         if need > 0:
             fuel_dx += need
     if cfg.yakit:
         # fuel tap: extend the outlet header down to the fuel row
         y_row = f0 + F.D_FUEL + fuel_dy
-        split_x = x_tap + fuel_dx + F.FUEL["split"]
+        split_x = x_tap + fuel_dx + F.fuel_offsets(cfg)["split"]
         if split_x > x_tap:
             # the fuel block sits right of the tap: run behind it and enter past the slam-shut split,
             # so gas passes the slam-shuts first
@@ -208,6 +208,10 @@ def layout(cfg) -> Station:
     _check_on_host(cfg, st, sh)
     tags.check(cfg.dosya_adi + ".toml")
     fit(st, cfg)
+    missing = [t for t in cfg.tip if t not in {i.tag for i in st.instances}]
+    if missing:
+        from config import ConfigError
+        raise ConfigError(f"{cfg.dosya_adi}.toml: tip: bu tag'ler istasyonda yok: {', '.join(missing)}")
     from collections import Counter
     dup = [t for t, n in Counter(i.tag for i in st.instances).items() if n > 1]
     if dup:

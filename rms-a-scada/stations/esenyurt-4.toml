@@ -1,4 +1,4 @@
-# Esenyurt 4 — Gölbaşı ile aynı düzen: filtre(3, DP) → USM + 511 → ölçüm(3) → ısıtma+regülasyon(3)
+# Esenyurt 4 — filtre(3, DP) → USM + 511 → ölçüm(3) → ısıtma+regülasyon(3, regülatör monitörlü)
 istasyon = "ESENYURT 4"
 dosya_adi = "esenyurt-4"
 
@@ -17,6 +17,8 @@ hat = 3
 [[bolum]]
 tip = "heating_regulation"
 hat = 3
+# eşanjör ile regülatör arasına regülatör monitör eklendi, 60xB vanaları aktüatörlü
+ekipman = ["60{i}A:vana", "esanjor", "60{i}M:regulator", "60{i}R:regulator", "pt", "60{i}B:aktuatorlu_vana"]
 
 [cikis]
 psv = "608A"

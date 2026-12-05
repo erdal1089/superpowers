@@ -101,6 +101,32 @@ dx = 3.0
 # hedef = "isitma" / "yakit"       # ön kaide blokları (dx, dy)
 ```
 
+### Serbest ekipman listeleri ve tip değiştirme
+
+Varsayılan düzen yetmediğinde (araya ekipman eklemek, sırayı değiştirmek) bir bölümün, çıkışın ya da yakıt hattının
+ekipmanlarını sırayla yazın. Liste yazılan yerde aralıklar otomatik hesaplanır, bölüm gerekirse genişler.
+`{i}` hat numarası yerine geçer.
+
+```toml
+[[bolum]]
+tip = "heating_regulation"
+hat = 3
+ekipman = ["60{i}A:vana", "esanjor", "60{i}M:regulator", "60{i}R:regulator", "pt", "60{i}B:aktuatorlu_vana"]
+
+[cikis]
+ekipman = ["211A:aktuatorlu_vana", "FCV-211:akis_kontrol_vanasi", "pt", "tt"]   # emniyet kolu yine ayrı
+
+[yakit]
+ekipman = ["710B:vana", "sayac", "pt", "tt", "710:vana"]   # akış yönünde (slam-shut'lardan sonra), 700 bypass yine "bypass" ile
+
+[tip]                     # tek bir ekipmanın tipini değiştir (son tag ile)
+"601B" = "aktuatorlu_vana"
+```
+
+Ekipman tipleri: `vana`, `aktuatorlu_vana`, `regulator`, `slam_shut`, `psv`, `akis_kontrol_vanasi`, `oransal_vana`,
+`uc_yollu_vana`, `turbinmetre`, `usm`, `rotary`, `orifis`, `sayac`, ve tag'siz yazılabilenler `pt`, `tt`, `pdt`, `esanjor`, `filtre`.
+Tag'i yazılmayan `pt`/`tt`, kendinden önceki ekipmanın tag'ini alır (ör. `PT-601R`). `heating_regulation` listesinde bir `esanjor` olmalı.
+
 Hatalı bir tanımda (bilinmeyen anahtar, aralık dışı değer, var olmayan `kaydir` hedefi, aynı tag'in iki ekipmanda olması, üst üste binen semboller) komut dosya adını ve yeri söyleyen Türkçe bir hata verir.
 
 Hazır istasyonlar (`stations/`): Gölbaşı, Ambarlı, EÜAŞ-1, EÜAŞ-2, EÜAŞ Doğa, Esenyurt-2/3/4, Pendik Şehir 2, Pendik Sahil, Silivri, Tepeören-1/2. Eski ekranlarda isimsiz olan vanalara varsayılan tag'ler verildi; dosyalardaki yorumlar bunları gösteriyor.

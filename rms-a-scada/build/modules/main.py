@@ -17,6 +17,7 @@ EXIT = dict(sw=6.0, valve=11.5, pt=15.5, tt=18.5, end=21.0, supports=(4.3, 20.0)
 
 def _inst(blk, tags, shifts, default, sym, x, y, axis="x", z=PZ, scope=None):
     tag = tags.get(default, scope or shifts.get("__scope__"))
+    sym = shifts.get("__tip__", {}).get(tag, sym)      # [tip] overrides the symbol of one tag
     d = shifts.get(tag, 0.0)
     if axis == "x":
         x += d
@@ -138,8 +139,76 @@ def regulation(sec, x0, ys, tags, shifts, ctx) -> Block:
     return _regulation(sec, x0, ys, tags, shifts, ctx, False)
 
 
-BUILDERS = {"filter": filter_, "usm_control": usm_control, "metering": metering,
-            "heating_regulation": heating_regulation, "regulation": regulation}
+# half length along the pipe (world units) of each list item, for automatic spacing
+HALF = {"valve_manual": 3.0, "valve_actuated": 3.0, "regulator": 3.2, "slam_shut": 3.0, "psv": 2.7,
+        "flow_control_valve": 3.0, "proportional_valve": 3.0, "three_way_valve": 3.0, "turbine_meter": 3.2,
+        "usm": 3.7, "rotary_meter": 3.0, "orifice_meter": 3.3, "fuel_meter": 2.8,
+        "pt": 1.5, "tt": 1.5, "pdt": 1.6, "exchanger": 2.4, "filter": 2.6}
+EDGE, GAP, TAIL = 0.5, 0.6, 2.5
+
+
+def half(it) -> float:
+    return HALF[it.sym or it.kind]
+
+
+def place(items, start, direction=1.0) -> list[float]:
+    """Centres of consecutive items along a pipe, starting at `start` (going +x or -x)."""
+    xs, cur = [], start
+    for it in items:
+        c = cur + direction * half(it)
+        xs.append(c)
+        cur = c + direction * (half(it) + GAP)
+    return xs
+
+
+def put_items(blk, items, xs, y, tags, shifts, i=None, z=PZ):
+    """Instances and statics of one list on one line; transmitters without a tag take the last instance's."""
+    last, out = "", []
+    for it, x in zip(items, xs):
+        tag = it.tag.replace("{i}", str(i)) if i is not None else it.tag
+        if it.sym:
+            last = _inst(blk, tags, shifts, tag, it.sym, x, y, z=z)
+            out.append((it, x, last))
+        else:
+            if it.kind in ("pt", "tt", "pdt"):
+                stag = tag or (f"{it.kind.upper()}-{last}" if last else "")
+                blk.statics.append(Static(it.kind, x, y, PZ, tag=stag if it.kind != "pdt" else ""))
+            else:
+                blk.statics.append(Static(it.kind, x, y, 0.0))
+            out.append((it, x, None))
+    return out
+
+
+def list_section(sec, x0, ys, tags, shifts, ctx) -> Block:
+    """Any section described by an `ekipman` list (applied to every line, {i} = line number)."""
+    blk, items = Block(), sec.opts["ekipman"]
+    xs = place(items, x0 + EDGE)
+    width = xs[-1] + half(items[-1]) + TAIL - x0
+    _lines(blk, x0, width, ys)
+    heating = sec.tip == "heating_regulation"
+    for i, y in enumerate(ys, 1):
+        placed = put_items(blk, items, xs, y, tags, shifts, i)
+        if heating:
+            ex = next(x for it, x, _ in placed if it.kind == "exchanger")
+            hot, cold = ex + REG["hot"] - REG["ex"], ex + REG["cold"] - REG["ex"]
+            blk.statics.append(Static("tt", hot, y + 3.0, WZ_HOT, tag=f"TT-Kazan-eşanjör{i}"))
+            blk.pipes.append(Pipe(((hot, y + 1.2, WZ_HOT), (ex + 1.0, y + 1.2, WZ_HOT)), 6, "hot"))
+            blk.pipes.append(Pipe(((cold, y - 1.2, WZ_COLD), (ex - 1.0, y - 1.2, WZ_COLD)), 6, "cold"))
+            blk.hot_x, blk.cold_x = hot, cold
+    _bypass(blk, sec, x0, width, tags, shifts, ctx, width / 2)
+    _ports(blk, x0, width, ys)
+    return blk
+
+
+def _with_list(builder):
+    def build(sec, x0, ys, tags, shifts, ctx):
+        return list_section(sec, x0, ys, tags, shifts, ctx) if "ekipman" in sec.opts else builder(sec, x0, ys, tags, shifts, ctx)
+    return build
+
+
+BUILDERS = {k: _with_list(v) for k, v in {
+    "filter": filter_, "usm_control": usm_control, "metering": metering,
+    "heating_regulation": heating_regulation, "regulation": regulation}.items()}
 
 
 def inlet(cfg, x_hdr, tags, shifts, ctx) -> Block:
@@ -158,7 +227,13 @@ def inlet(cfg, x_hdr, tags, shifts, ctx) -> Block:
 def exit_(cfg, x_hdr, tags, shifts, ctx) -> Block:
     """Outlet run outside the shelter with the safety branch (PSV first, then pressure switches)."""
     g, blk, y = EXIT, Block(), ctx["y_mid"]
-    blk.pipes.append(Pipe(((x_hdr, y, PZ), (x_hdr + g["end"], y, PZ)), 12))
+    items = cfg.cikis.get("ekipman")
+    if items:                     # free list after the safety branch
+        xs = place(items, x_hdr + g["sw"] + 2.0)
+        end = xs[-1] + half(items[-1]) + TAIL
+    else:
+        end = x_hdr + g["end"]
+    blk.pipes.append(Pipe(((x_hdr, y, PZ), (end, y, PZ)), 12))
     branch = ([(cfg.cikis["psv"], "psv")] if cfg.cikis["psv"] else []) + \
              [(t, "pressure_switch") for t in cfg.cikis["basinc_anahtari"]]
     if branch:
@@ -166,6 +241,11 @@ def exit_(cfg, x_hdr, tags, shifts, ctx) -> Block:
     for k, (tag, sym) in enumerate(branch):
         off = 5.0 + (0 if k == 0 else 1.5 + 4.5 * k) if cfg.cikis["psv"] else 6.0 + 4.5 * k
         _inst(blk, tags, shifts, tag, sym, x_hdr + g["sw"], y - off, axis="y")
+    if items:
+        put_items(blk, items, xs, y, tags, shifts)
+        for x in (x_hdr + g["supports"][0], end - 1.0):
+            blk.statics.append(Static("support", x, y, PZ))
+        return blk
     _inst(blk, tags, shifts, cfg.cikis["vana"], "valve_actuated", x_hdr + g["valve"], y)
     if cfg.cikis["pt"]:
         blk.statics.append(Static("pt", x_hdr + g["pt"], y, PZ, tag="PT-çıkış"))

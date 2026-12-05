@@ -3,7 +3,7 @@ Positions are relative to the first and last gas headers, rows relative to the f
 
 from layout import Instance, Pipe, Static
 from modules import Block
-from modules.main import PZ, WZ_COLD, WZ_HOT, _inst
+from modules.main import GAP, PZ, WZ_COLD, WZ_HOT, _inst, half, place, put_items
 from symbols import HEATER_BURNER, HEATER_HALF, HEATER_R, HEATER_Z
 
 # rows (offsets from f0 = bypass line + 4)
@@ -18,6 +18,22 @@ FUEL = dict(split=-6.5, ss=-10.5, join=-15.0, fm=-19.5, pt=-23.2, tt=-26.2, valv
 FRONT_X0, FRONT_X1 = -12.0, -5.5     # front skid: first header + X0 .. last header + X1
 D_FUEL_ROUTE, ENTRY_PAST_SPLIT = 2.0, 2.5   # tap route row (behind the fuel rows) and entry point past the split
 VALVE2_PITCH = 6.5
+
+
+def fuel_offsets(cfg) -> dict:
+    """Fuel-line x offsets relative to the tap header; an `ekipman` list re-spaces the row after the join."""
+    g = dict(FUEL)
+    items = cfg.yakit.get("ekipman") if cfg.yakit else None
+    if items:
+        xs = place(items, g["join"] - 1.5, -1.0)
+        g["items"] = xs
+        g["byp0"] = xs[-1] - half(items[-1]) - 1.0
+        g["byp_valve"] = (g["byp1"] + g["byp0"]) / 2
+        g["down"] = g["byp0"] - 14.0
+    elif cfg.yakit and cfg.yakit["vana2"]:
+        for k in ("fm", "pt", "tt", "valve", "byp_valve", "byp0", "down"):
+            g[k] -= VALVE2_PITCH
+    return g
 
 
 def heater_xs(x_first, n):
@@ -81,12 +97,10 @@ def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel, dx
 
 def fuel(cfg, x_last, x_first, f0, tags, shifts, dx=0.0, dy=0.0, entry_x=None) -> Block:
     """dx/dy (kaydir "yakit") move the fuel equipment; the tap stays on the outlet header."""
-    g, blk, y = FUEL, Block(), f0 + D_FUEL + dy
+    g, blk, y = fuel_offsets(cfg), Block(), f0 + D_FUEL + dy
     f0 = f0 + dy
     y_hdr = f0 + D_FUEL_HDR
-    extra = VALVE2_PITCH if cfg.yakit["vana2"] else 0.0
-    shifted = ("fm", "pt", "tt", "valve", "byp_valve", "byp0", "down")
-    X = lambda k: x_last + dx + g[k] - (extra if k in shifted else 0.0)
+    X = lambda k: x_last + dx + g[k]
     P = blk.pipes.append
     slams = cfg.yakit["slam_shut"]
     P(Pipe((((entry_x if entry_x is not None else x_last), y, PZ), (X("split"), y, PZ)), 7, "fuel"))
@@ -99,16 +113,19 @@ def fuel(cfg, x_last, x_first, f0, tags, shifts, dx=0.0, dy=0.0, entry_x=None) -
         P(Pipe(((X("split"), y, PZ), (X("join"), y, PZ)), 7, "fuel"))
     x_end = x_first + HEATER_DX0 - 3.0
     P(Pipe(((X("join"), y, PZ), (X("down"), y, PZ), (X("down"), y_hdr, PZ), (x_end, y_hdr, PZ)), 7, "fuel"))
-    if cfg.yakit["vana2"]:      # valve upstream of the meter (some stations have one on each side)
-        _inst(blk, tags, shifts, cfg.yakit["vana2"], "valve_manual", X("join") - 4.5, y)
-    if cfg.yakit["sayac"]:
-        _inst(blk, tags, shifts, "Yakıt sayacı", "fuel_meter", X("fm"), y)
-    if cfg.yakit["vana"]:
-        _inst(blk, tags, shifts, cfg.yakit["vana"], "valve_manual", X("valve"), y)
-    if cfg.yakit["pt"]:
-        blk.statics.append(Static("pt", X("pt"), y, PZ, tag="PT-yakıt"))
-    if cfg.yakit["tt"]:
-        blk.statics.append(Static("tt", X("tt"), y, PZ, tag="TT-yakıt"))
+    if cfg.yakit.get("ekipman"):
+        put_items(blk, cfg.yakit["ekipman"], [x_last + dx + v for v in g["items"]], y, tags, shifts)
+    else:
+        if cfg.yakit["vana2"]:      # valve upstream of the meter (some stations have one on each side)
+            _inst(blk, tags, shifts, cfg.yakit["vana2"], "valve_manual", X("join") - 4.5, y)
+        if cfg.yakit["sayac"]:
+            _inst(blk, tags, shifts, "Yakıt sayacı", "fuel_meter", X("fm"), y)
+        if cfg.yakit["vana"]:
+            _inst(blk, tags, shifts, cfg.yakit["vana"], "valve_manual", X("valve"), y)
+        if cfg.yakit["pt"]:
+            blk.statics.append(Static("pt", X("pt"), y, PZ, tag="PT-yakıt"))
+        if cfg.yakit["tt"]:
+            blk.statics.append(Static("tt", X("tt"), y, PZ, tag="TT-yakıt"))
     if cfg.yakit["bypass"]:
         yb = f0 + D_FUEL_BYP
         P(Pipe(((X("byp1"), y, PZ), (X("byp1"), yb, PZ), (X("byp0"), yb, PZ), (X("byp0"), y, PZ)), 7, "fuel"))
