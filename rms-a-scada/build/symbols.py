@@ -274,16 +274,29 @@ def _counter_head(z0, axis):
     return s
 
 
+def _band(axis, u, r, colour, width=2.2):
+    """Thin band wrapped round the visible half of a horizontal body."""
+    pts = [_surf(axis, r * 1.03, u, d) for d in range(-90, 181, 15)]
+    return f'<polyline points="{" ".join(f"{f(x)},{f(y)}" for x, y in pts)}" fill="none" stroke="{colour}" stroke-width="{width}"/>'
+
+
+def _flow_arrow(axis, r):
+    """White flow arrow on the viewer-facing side of a horizontal body."""
+    a, b = _surf(axis, r * 1.01, -0.45, 35), _surf(axis, r * 1.01, 0.25, 35)
+    tip = [_surf(axis, r * 1.01, 0.55, 35), _surf(axis, r * 1.01, 0.22, 60), _surf(axis, r * 1.01, 0.22, 10)]
+    return (f'<line x1="{f(a[0])}" y1="{f(a[1])}" x2="{f(b[0])}" y2="{f(b[1])}" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.92"/>'
+            + poly(tip, "#ffffff", extra=' opacity="0.92"'))
+
+
 def _turbine_meter(state, axis):
-    """Turbine meter: coloured body with a dark window showing the helical rotor, counter head on top."""
+    """Turbine meter: clean coloured body with two housing bands and a flow arrow, counter head on top."""
     r = 0.72
+    c = COLOR[state] if state else T["s2"]
     s = _stubs(axis, 1.7) + _flanges(axis, 1.35, 0.85)
     s += _body_cyl(state, -1.25, 1.25, r, axis)
-    s += poly(_face(axis, r, -0.75, 0.75, 8, 82), "#151b21", T["s3"], 0.8)
-    for k in range(6):                                  # helical rotor blades seen through the window
-        u = -0.66 + k * 0.24
-        s += _seg(axis, r, u, 14, u + 0.2, 76, "#c9d3dc", 1.1)
-    s += _seg(axis, r, -0.7, 45, 0.7, 45, "#8f9aa5", 0.8)       # shaft
+    for u in (-0.85, 0.85):
+        s += _band(axis, u, r, mix(c, "#000000", 0.35))
+    s += _flow_arrow(axis, r)
     s += _counter_head(1.0, axis)
     return s
 
@@ -366,19 +379,29 @@ def _proportional_valve(state, axis):
     return s
 
 
+def _orifice_flanges(axis, state, r):
+    """Orifice flange pair in a darker shade of the body colour, with the plate edge between."""
+    c = COLOR[state] if state else T["s2"]
+    s = ""
+    for u in (-0.13, 0.13):
+        X, Y_ = P(*W(u, 0, 0, axis))
+        s += end_ellipse(X, Y_, r + 0.16, axis, mix(c, "#000000", 0.3), mix(c, "#000000", 0.5), 1.0)
+    X, Y_ = P(*W(0.0, 0, 0, axis))
+    s += end_ellipse(X, Y_, r + 0.17, axis, "none", "#1a1f24", 1.3)
+    return s
+
+
 def _orifice_meter(state, axis):
-    """Orifice meter: coloured meter run, orifice flange pair in the middle, DP transmitter box on a stem."""
+    """Orifice meter: one continuous coloured meter run, orifice flanges in body colour,
+    DP transmitter on a manifold fed by two impulse lines."""
     r = 0.62
     s = _stubs(axis, 1.75) + _flanges(axis, 1.45, 0.78)
-    s += _body_cyl(state, -1.4, -0.22, r, axis) + _body_cyl(state, 0.22, 1.4, r, axis)
-    for u in (-0.13, 0.13):                             # orifice flanges with the plate between
-        s += flange(*W(u, 0, 0, axis), axis, 0.8)
-    X, Y = P(*W(0, 0, 0, axis))
-    s += end_ellipse(X, Y, 0.82, axis, "none", "#20262c", 1.2)
-    s += vcyl(0, 0, 0.9, 0.55, 0.09, dome=False)        # impulse stem
-    s += box(-0.55, -0.42, 0.55, 0.42, 1.45, 2.25, T["s1"], T["s3"], T["s2"], T["edge"])
-    face = [P(0.55, -0.3, 2.1), P(0.55, 0.3, 2.1), P(0.55, 0.3, 1.65), P(0.55, -0.3, 1.65)]
-    s += poly(face, T["lcd"])
+    s += _body_cyl(state, -1.4, -0.13, r, axis) + _orifice_flanges(axis, state, r) + _body_cyl(state, 0.13, 1.4, r, axis)
+    for u in (-0.32, 0.32):
+        x_, y_, _ = W(u, 0, 0, axis)
+        s += vcyl(x_, y_, 0.7, 0.65, 0.07, dome=False)
+    s += box(-0.5, -0.3, 0.5, 0.3, 1.35, 1.62, T["s2"], T["s3"], T["s0"], T["edge"])
+    s += statics._neck(0, 0, 1.62, 1.9, 0.25) + statics._head(0, 0, 1.9, None)
     return s
 
 
