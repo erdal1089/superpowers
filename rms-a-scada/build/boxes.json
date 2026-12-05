@@ -323,6 +323,42 @@
 64,
 58
 ],
+"regulator_monitor|x|7.6": [
+-20,
+-28,
+47,
+46
+],
+"regulator_monitor|x|8.5": [
+-23,
+-31,
+53,
+52
+],
+"regulator_monitor|x|9.4": [
+-25,
+-34,
+58,
+56
+],
+"regulator_monitor|y|7.6": [
+-20,
+-28,
+47,
+46
+],
+"regulator_monitor|y|8.5": [
+-23,
+-31,
+53,
+52
+],
+"regulator_monitor|y|9.4": [
+-25,
+-34,
+58,
+56
+],
 "regulator|x|7.6": [
 -17,
 -32,

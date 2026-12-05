@@ -23,6 +23,7 @@ EXPECTED = {
     "rotary_meter": ("open", "fault", "unknown"),
     "proportional_valve": style.STATES,
     "orifice_meter": ("open", "fault", "unknown"),
+    "regulator_monitor": style.STATES,
 }
 
 

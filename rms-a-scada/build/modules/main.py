@@ -140,7 +140,7 @@ def regulation(sec, x0, ys, tags, shifts, ctx) -> Block:
 
 
 # half length along the pipe (world units) of each list item, for automatic spacing
-HALF = {"valve_manual": 3.0, "valve_actuated": 3.0, "regulator": 3.2, "slam_shut": 3.0, "psv": 2.7,
+HALF = {"valve_manual": 3.0, "valve_actuated": 3.0, "regulator": 3.2, "regulator_monitor": 3.4, "slam_shut": 3.0, "psv": 2.7,
         "flow_control_valve": 3.0, "proportional_valve": 3.0, "three_way_valve": 3.0, "turbine_meter": 3.2,
         "usm": 3.7, "rotary_meter": 3.0, "orifice_meter": 3.3, "fuel_meter": 2.8,
         "pt": 1.5, "tt": 1.5, "pdt": 1.6, "exchanger": 2.4, "filter": 2.6}

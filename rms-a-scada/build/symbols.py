@@ -26,6 +26,7 @@ SYMBOLS = {
     "rotary_meter": ("open", "fault", "unknown"),
     "proportional_valve": STATES,
     "orifice_meter": ("open", "fault", "unknown"),
+    "regulator_monitor": STATES,
 }
 
 # (left, top, width, height) in local px per scale; covers every state and the fault badge.
@@ -405,6 +406,34 @@ def _orifice_meter(state, axis):
     return s
 
 
+def _regulator_monitor(state, axis):
+    """Axial-flow monitor regulator: two large bolted body flanges with a short body between, end spools,
+    pilot assemblies with sensing tubing on top. Whole body in the state colour (gray in the background)."""
+    import math
+    c = COLOR[state] if state else T["s2"]
+    s = _stubs(axis, 1.75) + _flanges(axis, 1.5, 0.72)
+    for a, b in ((-1.35, -0.75), (0.75, 1.35)):            # end spools
+        s += _body_cyl(state, a, b, 0.62, axis)
+    s += _body_cyl(state, -0.45, 0.45, 0.72, axis)         # body between the big flanges
+    for u in (-0.6, 0.6):                                  # large bolted flanges
+        s += hcyl(u - 0.13, u + 0.13, 0.0, 0.0, 1.08, axis, state or "steel")
+        X, Y_ = P(*W(u + 0.13, 0, 0, axis))
+        bolt = mix(c, "#000000", 0.45)
+        for k in range(12):                                # bolt circle on the visible face
+            t = math.radians(k * 30)
+            bx, by = P(*W(u + 0.13, 0.86 * math.cos(t), 0.86 * math.sin(t), axis))
+            s += f'<circle cx="{f(bx)}" cy="{f(by)}" r="1.15" fill="{bolt}"/>'
+    for u in (-0.95, 0.95):                                # pilots on top, steel, with tubing
+        x_, y_, _ = W(u, 0, 0, axis)
+        s += vcyl(x_, y_, 0.55, 0.55, 0.07, dome=False)
+        x0, y0, _ = W(u - 0.28, -0.22, 0, axis)
+        x1, y1, _ = W(u + 0.28, 0.22, 0, axis)
+        s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), 1.1, 1.55, T["s1"], T["s3"], T["s2"], T["edge"])
+    a, b = P(*W(-0.95, 0, 1.5, axis)), P(*W(0.95, 0, 1.5, axis))
+    s += f'<path d="M{f(a[0])},{f(a[1])} L{f(b[0])},{f(b[1])}" stroke="{T["s1"]}" stroke-width="1.2" fill="none"/>'
+    return s
+
+
 def _pressure_tx(state, axis):
     return statics.pt(0, 0, 0, state)
 
@@ -420,6 +449,7 @@ _DRAW = {
     "pressure_tx": _pressure_tx, "temperature_tx": _temperature_tx,
     "flow_control_valve": _flow_control_valve, "three_way_valve": _three_way_valve, "rotary_meter": _rotary_meter,
     "proportional_valve": _proportional_valve, "orifice_meter": _orifice_meter,
+    "regulator_monitor": _regulator_monitor,
 }
 
 

@@ -27,7 +27,7 @@ def ok(cfg):
     return st, {i.tag: i for i in st.instances}
 
 
-REG_WITH_MONITOR = ["60{i}A:vana", "esanjor", "60{i}M:regulator", "60{i}R:regulator", "pt", "60{i}B:aktuatorlu_vana"]
+REG_WITH_MONITOR = ["60{i}A:vana", "esanjor", "60{i}M:monitor", "60{i}R:regulator", "pt", "60{i}B:aktuatorlu_vana"]
 
 
 def test_section_equipment_list():
@@ -35,7 +35,7 @@ def test_section_equipment_list():
     ex = [s for s in st.statics if s.kind == "exchanger"]
     for i in (1, 2, 3):
         assert t[f"60{i}A"].x < ex[i - 1].x < t[f"60{i}M"].x < t[f"60{i}R"].x < t[f"60{i}B"].x
-        assert t[f"60{i}M"].sym == "regulator" and t[f"60{i}B"].sym == "valve_actuated"
+        assert t[f"60{i}M"].sym == "regulator_monitor" and t[f"60{i}B"].sym == "valve_actuated"
     assert {s.tag for s in st.statics if s.kind == "pt"} >= {"PT-601R", "PT-602R", "PT-603R"}
     # water risers still reach the exchangers
     for kind in ("hot", "cold"):

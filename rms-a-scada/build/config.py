@@ -37,7 +37,7 @@ SECTION_TYPES = ("filter", "usm_control", "metering", "heating_regulation", "reg
 
 # equipment names usable in `ekipman` lists and [tip]: Türkçe ad -> symbol (instances) or static kind
 EQUIP_SYMBOLS = {
-    "vana": "valve_manual", "aktuatorlu_vana": "valve_actuated", "regulator": "regulator",
+    "vana": "valve_manual", "aktuatorlu_vana": "valve_actuated", "regulator": "regulator", "monitor": "regulator_monitor",
     "slam_shut": "slam_shut", "psv": "psv", "akis_kontrol_vanasi": "flow_control_valve",
     "oransal_vana": "proportional_valve", "uc_yollu_vana": "three_way_valve", "turbinmetre": "turbine_meter",
     "usm": "usm", "rotary": "rotary_meter", "orifis": "orifice_meter", "sayac": "fuel_meter",

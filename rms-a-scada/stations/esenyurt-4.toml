@@ -18,7 +18,7 @@ hat = 3
 tip = "heating_regulation"
 hat = 3
 # eşanjör ile regülatör arasına regülatör monitör eklendi, 60xB vanaları aktüatörlü
-ekipman = ["60{i}A:vana", "esanjor", "60{i}M:regulator", "60{i}R:regulator", "pt", "60{i}B:aktuatorlu_vana"]
+ekipman = ["60{i}A:vana", "esanjor", "60{i}M:monitor", "60{i}R:regulator", "pt", "60{i}B:aktuatorlu_vana"]
 
 [cikis]
 psv = "608A"

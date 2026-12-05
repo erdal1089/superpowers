@@ -111,7 +111,7 @@ ekipmanlarını sırayla yazın. Liste yazılan yerde aralıklar otomatik hesapl
 [[bolum]]
 tip = "heating_regulation"
 hat = 3
-ekipman = ["60{i}A:vana", "esanjor", "60{i}M:regulator", "60{i}R:regulator", "pt", "60{i}B:aktuatorlu_vana"]
+ekipman = ["60{i}A:vana", "esanjor", "60{i}M:monitor", "60{i}R:regulator", "pt", "60{i}B:aktuatorlu_vana"]
 
 [cikis]
 ekipman = ["211A:aktuatorlu_vana", "FCV-211:akis_kontrol_vanasi", "pt", "tt"]   # emniyet kolu yine ayrı
@@ -123,7 +123,7 @@ ekipman = ["710B:vana", "sayac", "pt", "tt", "710:vana"]   # akış yönünde (s
 "601B" = "aktuatorlu_vana"
 ```
 
-Ekipman tipleri: `vana`, `aktuatorlu_vana`, `regulator`, `slam_shut`, `psv`, `akis_kontrol_vanasi`, `oransal_vana`,
+Ekipman tipleri: `vana`, `aktuatorlu_vana`, `regulator`, `monitor` (regülatör monitör), `slam_shut`, `psv`, `akis_kontrol_vanasi`, `oransal_vana`,
 `uc_yollu_vana`, `turbinmetre`, `usm`, `rotary`, `orifis`, `sayac`, ve tag'siz yazılabilenler `pt`, `tt`, `pdt`, `esanjor`, `filtre`.
 Tag'i yazılmayan `pt`/`tt`, kendinden önceki ekipmanın tag'ini alır (ör. `PT-601R`). `heating_regulation` listesinde bir `esanjor` olmalı.
 
