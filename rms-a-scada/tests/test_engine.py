@@ -153,10 +153,23 @@ def test_check_sees_shifted():
     assert "602R" in str(e.value)
 
 
-def test_pumps_in_front_of_their_boilers():
+def test_pump_row_behind_boilers_on_shared_lines():
     st = engine.layout(golbasi())
-    t = {i.tag: i for i in st.instances}
-    for n in (1, 2, 3):
-        k, p = t[f"Kazan-{n}"], t[f"Pompa-{n}"]
-        assert p.y > k.y + 5.0, "pump sits in front of (larger y than) its boiler"
-        assert abs(p.x - k.x) <= 4.5, "pump lines up with its boiler"
+    heaters = sorted((i for i in st.instances if i.sym == "heater"), key=lambda i: i.x)
+    pumps = sorted((i for i in st.instances if i.sym == "pump"), key=lambda i: i.x)
+    assert len(pumps) == 3 and all(p.y < min(h.y for h in heaters) for p in pumps), "pumps stand behind the boilers"
+    # pumps come before boilers in the placement list, so a boiler draws over the pump behind it
+    order = [i.sym for i in st.instances if i.sym in ("pump", "heater")]
+    assert order.index("heater") > max(k for k, s in enumerate(order) if s == "pump")
+    # one shared collector row reaches every boiler outlet and every pump suction
+    hot = [p for p in st.pipes if p.kind == "hot" and p.width_px == 7 and p.points[0][1] == p.points[-1][1]
+           and p.points[0][1] > engine.y_byp(golbasi())]
+    assert any(min(q[0] for q in p.points) <= heaters[0].x and max(q[0] for q in p.points) >= heaters[-1].x for p in hot)
+
+
+def test_fewer_pumps_keep_the_header_end():
+    c = dataclasses.replace(golbasi(), isitma=dict(golbasi().isitma, kazan=3, pompa=2))
+    st = engine.layout(c)
+    heaters = sorted(i.x for i in st.instances if i.sym == "heater")
+    pumps = sorted(i.x for i in st.instances if i.sym == "pump")
+    assert len(pumps) == 2 and pumps[0] > heaters[0], "the far-end (first) slot is the one left empty"

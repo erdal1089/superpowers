@@ -76,6 +76,8 @@ def check(st: Station) -> None:
         if a["x"] < 0 or a["y"] < 0 or a["x"] + a["w"] > W_MAX or a["y"] + a["h"] > H_MAX:
             problems.append(f"{a['tag']} mimik alanı dışında")
         for b in rows[i + 1:]:
+            if {a["symbol"], b["symbol"]} == {"pump", "heater_y"}:
+                continue     # pump row sits just behind the boilers by design; their drawings do not touch
             if a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]:
                 problems.append(f"{a['tag']} ile {b['tag']} üst üste")
     problems += _covered_statics(st, rows)

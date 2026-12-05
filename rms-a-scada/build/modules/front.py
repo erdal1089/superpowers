@@ -7,8 +7,8 @@ from modules.main import GAP, PZ, WZ_COLD, WZ_HOT, _inst, half, place, put_items
 from symbols import HEATER_BURNER, HEATER_HALF, HEATER_R, HEATER_Z
 
 # rows (offsets from f0 = bypass line + 4)
-D_HOT_HDR, D_COLD_HDR, D_HEATER = -1.0, 0.8, 8.0
-PUMP_FX, PUMP_FY, SUCTION_DX, OUTLET_DY = 4.0, 12.6, 3.0, 1.5   # pump in front of its boiler; outlet row
+D_HOT_HDR, D_COLD_HDR, D_HEATER, D_PUMP, D_COLLECTOR = -1.0, 0.8, 14.0, 4.0, 7.0
+PUMP_FX, SUCTION_DX, COLD_DX = -4.5, 3.0, 1.0   # pump row behind the boilers (shared headers), cold drop beside
 D_FUEL, D_FUEL_A, D_FUEL_B, D_FUEL_BYP, D_FUEL_HDR, D_FRONT_DEPTH = 8.0, 5.0, 11.5, 14.5, 22.0, 24.0
 HEATER_DX, HEATER_DX0, PID_DX = 15.0, 2.0, 14.0   # heater x0 relative to the first header
 PID_DY, PID_HALF = 6.5, 3.5            # PID group: branch spacing (y) and half length (x)
@@ -45,18 +45,16 @@ def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel, dx
     """dx/dy (kaydir "isitma") move boilers and pumps; the corridor headers stay on their rows."""
     blk = Block()
     y_hot, y_cold, hy = f0 + D_HOT_HDR, f0 + D_COLD_HDR, f0 + D_HEATER + dy
-    yp = hy + PUMP_FY                      # pumps stand in front of their boilers
     xs = heater_xs(x_first + dx, cfg.isitma["kazan"])
     P = blk.pipes.append
     P(Pipe(((hot_x, min(ys_reg) + 1.2, WZ_HOT), (hot_x, y_hot, WZ_HOT)), 7, "hot"))
     P(Pipe(((cold_x, min(ys_reg) - 1.2, WZ_COLD), (cold_x, y_cold, WZ_COLD)), 7, "cold"))
     n_pumps = cfg.isitma["pompa"]
-    pumps_x = [xh + PUMP_FX for xh in xs[:n_pumps]]
+    pumps_x = [xh + PUMP_FX for xh in xs[len(xs) - n_pumps:]]
     pid_x = max(xs) + PID_DX if cfg.isitma["pid_grubu"] else None
-    collector = n_pumps < len(xs)     # fewer pumps than boilers: one outlet row joins every boiler
     # corridor headers span the riser and every consumer, wherever the regulation section sits
     hot_span = [hot_x] + pumps_x + ([pid_x] if pid_x is not None else [])
-    cold_span = [cold_x] + [xh - 1.0 for xh in xs]
+    cold_span = [cold_x] + [xh + COLD_DX for xh in xs]
     P(Pipe(((min(hot_span), y_hot, WZ_HOT), (max(hot_span), y_hot, WZ_HOT)), 7, "hot"))
     P(Pipe(((min(cold_span), y_cold, WZ_COLD), (max(cold_span), y_cold, WZ_COLD)), 7, "cold"))
     if pid_x is not None:
@@ -71,30 +69,30 @@ def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel, dx
                                        ("OV-2", "proportional_valve")), rows):
             _inst(blk, tags, shifts, default, sym, pid_x, yr, axis="x", z=WZ_HOT)
     z_top = HEATER_Z + HEATER_R
-    y_out, z_out = hy + OUTLET_DY, z_top + 0.6     # elevated outlet row over the boilers' front halves
+    yp, y_col = f0 + D_PUMP + dy, f0 + D_COLLECTOR + dy
+    # fewer pumps than boilers: keep the slots nearest the hot header (right end), drop the far end
+    pumps = [(i, xh + PUMP_FX) for i, xh in enumerate(xs[len(xs) - n_pumps:], 1)]
+    # pumps first, so a boiler in front draws over the pump behind it
+    for i, xp in pumps:
+        _inst(blk, tags, shifts, f"Pompa-{i}", "pump", xp, yp, axis="x", z=WZ_HOT)
     for i, xh in enumerate(xs, 1):
         _inst(blk, tags, shifts, f"Kazan-{i}", "heater", xh, hy, axis="y", z=0.8)
-        # cold return -> boiler inlet (back end)
-        P(Pipe(((xh - 1.0, y_cold, WZ_COLD), (xh - 1.0, hy - HEATER_HALF, WZ_COLD),
-                (xh - 1.0, hy - HEATER_HALF, HEATER_Z)), 6, "cold"))
-        # boiler outlet up to the outlet row
-        P(Pipe(((xh, y_out, z_top), (xh, y_out, z_out)), 6, "hot"))
-        if i <= n_pumps:
-            xp = xh + PUMP_FX
-            xc = xp + SUCTION_DX                   # suction column, beside the pump
-            _inst(blk, tags, shifts, f"Pompa-{i}", "pump", xp, yp, axis="x", z=WZ_HOT)
-            if not collector:
-                P(Pipe(((xh, y_out, z_out), (xc, y_out, z_out)), 6, "hot"))
-            # outlet row -> down -> forward -> axial suction
-            P(Pipe(((xc, y_out, z_out), (xc, y_out, WZ_HOT), (xc, yp, WZ_HOT), (xp + 1.2, yp, WZ_HOT)), 6, "hot"))
-            # discharge (top nozzle) back to the hot corridor header
-            P(Pipe(((xp, yp - 0.55, WZ_HOT + 1.4), (xp, y_hot, WZ_HOT + 1.4), (xp, y_hot, WZ_HOT)), 6, "hot"))
+        # cold return (shared header) -> boiler inlet at the back end
+        P(Pipe(((xh + COLD_DX, y_cold, WZ_COLD), (xh + COLD_DX, hy - HEATER_HALF, WZ_COLD),
+                (xh + COLD_DX, hy - HEATER_HALF, HEATER_Z)), 6, "cold"))
+        # boiler outlet (top, back half) -> shared collector
+        P(Pipe(((xh, hy - 1.2, z_top), (xh, hy - HEATER_HALF - 1.0, z_top), (xh, hy - HEATER_HALF - 1.0, WZ_HOT),
+                (xh, y_col, WZ_HOT)), 6, "hot"))
         if with_fuel:
             y_hdr = f0 + D_FUEL_HDR + fuel_dy
             P(Pipe(((xh, y_hdr, PZ), (xh, y_hdr, 2.0), (xh, hy + HEATER_BURNER, 2.0)), 5, "fuel"))
-    if collector:
-        x_end = max(pumps_x) + SUCTION_DX if pumps_x else max(xs)
-        P(Pipe(((min(xs), y_out, z_out), (max(max(xs), x_end), y_out, z_out)), 7, "hot"))
+    for i, xp in pumps:
+        xc = xp + SUCTION_DX
+        # shared collector -> axial suction ; discharge -> shared hot header
+        P(Pipe(((xc, y_col, WZ_HOT), (xc, yp, WZ_HOT), (xp + 1.2, yp, WZ_HOT)), 6, "hot"))
+        P(Pipe(((xp, yp - 0.55, WZ_HOT + 1.4), (xp, y_hot, WZ_HOT + 1.4), (xp, y_hot, WZ_HOT)), 6, "hot"))
+    xs_col = list(xs) + [xp + SUCTION_DX for _, xp in pumps]
+    P(Pipe(((min(xs_col), y_col, WZ_HOT), (max(xs_col), y_col, WZ_HOT)), 7, "hot"))
     return blk
 
 
