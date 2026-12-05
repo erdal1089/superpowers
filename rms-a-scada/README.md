@@ -129,7 +129,7 @@ Tag'i yazılmayan `pt`/`tt`, kendinden önceki ekipmanın tag'ini alır (ör. `P
 
 Hatalı bir tanımda (bilinmeyen anahtar, aralık dışı değer, var olmayan `kaydir` hedefi, aynı tag'in iki ekipmanda olması, üst üste binen semboller) komut dosya adını ve yeri söyleyen Türkçe bir hata verir.
 
-Hazır istasyonlar (`stations/`): Gölbaşı, Ambarlı, EÜAŞ-1, EÜAŞ-2, EÜAŞ Doğa, Esenyurt-2/3/4, Pendik Şehir 2, Pendik Sahil, Silivri, Tepeören-1/2. Eski ekranlarda isimsiz olan vanalara varsayılan tag'ler verildi; dosyalardaki yorumlar bunları gösteriyor.
+Hazır istasyonlar (`stations/`): Gölbaşı, Ambarlı, EÜAŞ-1, EÜAŞ-2, Esenyurt-2/3/4, Pendik Şehir 2, Pendik Sahil, Silivri, Tepeören 2. Eski ekranlarda isimsiz olan vanalara varsayılan tag'ler verildi; dosyalardaki yorumlar bunları gösteriyor.
 
 ## Reliance'a yerleştirme
 

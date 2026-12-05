@@ -8,7 +8,7 @@ WZ_HOT, WZ_COLD = 1.9, 1.3
 
 # section widths (header to header) and equipment offsets — Gölbaşı values
 FILTER = dict(width=20.0, a=3.0, flt=10.0, pdt=13.1, b=16.5)
-USM = dict(width=27.0, a=3.0, usm=11.0, pt=16.3, tt=19.3, b=24.0, bypass=13.5)
+USM = dict(width=27.0, a=3.0, usm=11.0, pt=16.3, tt=19.3, b=24.0, bypass=20.0)
 METER = dict(width=26.0, a=3.5, ft=11.0, pt=16.0, tt=19.0, b=23.0)
 REG = dict(width=27.5, a=3.5, ex=9.5, r=16.0, pt=20.6, b=24.5, cold=7.4, hot=12.2)
 INLET = dict(start=-14.0, valve=-8.5, pt=-6.0, tt=-3.0, supports=(-11.5, -4.5))
@@ -34,7 +34,7 @@ def _lines(blk, x0, width, ys):
 
 def _bypass(blk, sec, x0, width, tags, shifts, ctx, off):
     if "bypass" in sec.opts:
-        yb = ctx["y_byp"]
+        yb = ctx["y_byp_pipe"]      # same row as the outermost filter / metering lines
         blk.pipes.append(Pipe(((x0, yb, PZ), (x0 + width, yb, PZ)), 11))
         _inst(blk, tags, shifts, sec.opts["bypass"]["vana"], "valve_manual", x0 + off, yb)
 

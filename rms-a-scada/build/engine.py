@@ -94,7 +94,7 @@ def _tail(blk) -> float:
 def layout_main(cfg, tags, sh: Shifts | None = None) -> tuple[Station, list]:
     """Main skid: inlet, sections, shared headers, bypasses, exit. Returns (station, section blocks)."""
     sh = sh or Shifts()
-    ctx = {"y_mid": y_mid(cfg), "y_byp": y_byp(cfg)}
+    ctx = {"y_mid": y_mid(cfg), "y_byp": y_byp(cfg), "y_byp_pipe": max(line_ys(cfg))}
     shifts = dict(sh.eq, __tip__=cfg.tip)
     st = Station()
     blocks = []
@@ -134,7 +134,7 @@ def layout_main(cfg, tags, sh: Shifts | None = None) -> tuple[Station, list]:
     for blk in blocks:
         for p in blk.pipes:
             (xa, ya, _), (xb, yb, _) = p.points[0], p.points[-1]
-            if p.kind == "gas" and ya == yb == ctx["y_byp"]:
+            if p.kind == "gas" and ya == yb == ctx["y_byp_pipe"]:
                 header_ys[xa].add(ya)
                 header_ys[xb].add(ya)
     hdr_pipes = [Pipe(((hx, min(v), M.PZ), (hx, max(v), M.PZ)), 11) for hx, v in sorted(header_ys.items())]

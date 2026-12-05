@@ -61,9 +61,9 @@ def test_bypass_spans_section():
     st, blocks = engine.layout_main(golbasi(), TagMap({}))
     usm = blocks[1]
     ys = [y for y in engine.line_ys(golbasi())]
-    byp = [p for p in st.pipes if p.points[0][1] == p.points[-1][1] == max(ys) + 4.0
+    byp = [p for p in st.pipes if p.points[0][1] == p.points[-1][1] == max(ys)   # aligned with the outermost lines
            and p.points[0][0] == usm.gas_in.x and p.points[-1][0] == usm.gas_out.x]
-    assert byp, "bypass pipe between the USM section's headers"
+    assert byp, "bypass pipe between the USM section's headers, on the outermost line row"
 
 
 def test_golden_through_engine(tmp_path):
@@ -151,3 +151,12 @@ def test_check_sees_shifted():
     with pytest.raises(ValueError) as e:
         layout.check(st)
     assert "602R" in str(e.value)
+
+
+def test_pumps_in_front_of_their_boilers():
+    st = engine.layout(golbasi())
+    t = {i.tag: i for i in st.instances}
+    for n in (1, 2, 3):
+        k, p = t[f"Kazan-{n}"], t[f"Pompa-{n}"]
+        assert p.y > k.y + 5.0, "pump sits in front of (larger y than) its boiler"
+        assert abs(p.x - k.x) <= 4.5, "pump lines up with its boiler"

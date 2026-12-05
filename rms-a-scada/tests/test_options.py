@@ -155,14 +155,16 @@ def test_pump_collector_when_fewer_pumps():
 
 
 def test_fuel_from_mid_header_enters_through_slam_shuts():
-    c = config.load_station(__import__("pathlib").Path(__file__).resolve().parents[1] / "stations" / "euas-doga.toml")
+    c = dataclasses.replace(config.load_station(__import__("pathlib").Path(__file__).resolve().parents[1]
+                                                / "stations" / "pendik-sahil.toml"),
+                            yakit=dict(config.load_station(__import__("pathlib").Path(__file__).resolve().parents[1]
+                                                           / "stations" / "pendik-sahil.toml").yakit,
+                                       sonra=2, slam_shut=["761B-SS", "762B-SS"]))
     st = ok(c)
     t = tags(st)
     y_row = t["710"].y
     x_slam = max(t["761B-SS"].x, t["762B-SS"].x)
     fuel = [p for p in st.pipes if p.kind in ("fuel", "gas")]
-    # nothing reaches the fuel row between the meter side and the slam-shuts except the slam loop itself:
-    # the tap must arrive on the row only at or beyond the slam-shut split (right of the slam-shuts)
     arrivals = [b for p in fuel for a, b in zip(p.points, p.points[1:])
                 if a[0] == b[0] and a[1] != b[1] and abs(b[1] - y_row) < 1e-6 and a[1] < y_row - 4.0]
     assert arrivals and all(b[0] > x_slam for b in arrivals), arrivals
