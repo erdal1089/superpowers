@@ -1,4 +1,6 @@
 import dataclasses
+
+import pytest
 from pathlib import Path
 
 import config
@@ -173,3 +175,16 @@ def test_fewer_pumps_keep_the_header_end():
     heaters = sorted(i.x for i in st.instances if i.sym == "heater")
     pumps = sorted(i.x for i in st.instances if i.sym == "pump")
     assert len(pumps) == 2 and pumps[0] > heaters[0], "the far-end (first) slot is the one left empty"
+
+
+@pytest.mark.parametrize("station", ["golbasi", "esenyurt-4"])
+def test_exchanger_tt_on_gas_line_after_exchanger(station):
+    c = config.load_station(ROOT / "stations" / f"{station}.toml")
+    st = engine.layout(c)
+    ex = sorted((s for s in st.statics if s.kind == "exchanger"), key=lambda s: s.y)
+    for i, e in enumerate(ex, 1):
+        tt = next(s for s in st.statics if s.tag == f"TT-Kazan-eşanjör{i}")
+        nxt = min(j.x for j in st.instances if abs(j.y - e.y) < 1e-6 and j.x > e.x)
+        assert tt.y == e.y and tt.z == 3.0, "on the gas line, not the hot-water pipe"
+        assert e.x < tt.x < nxt, "between the exchanger and the next piece of equipment"
+    layout.check(st)

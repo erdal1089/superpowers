@@ -10,11 +10,11 @@ TT-HAT2;temperature_tx;temperature_tx__open.png|temperature_tx__transit.png|temp
 PT-HAT3;pressure_tx;pressure_tx__open.png|pressure_tx__transit.png|pressure_tx__closed.png|pressure_tx__fault.png|pressure_tx__unknown.png;1013;512;37;47
 TT-HAT3;temperature_tx;temperature_tx__open.png|temperature_tx__transit.png|temperature_tx__closed.png|temperature_tx__fault.png|temperature_tx__unknown.png;1037;517;37;56
 PT-601R;pressure_tx;pressure_tx__open.png|pressure_tx__transit.png|pressure_tx__closed.png|pressure_tx__fault.png|pressure_tx__unknown.png;1490;524;37;47
-TT-Kazan-eşanjör1;temperature_tx;temperature_tx__open.png|temperature_tx__transit.png|temperature_tx__closed.png|temperature_tx__fault.png|temperature_tx__unknown.png;1397;500;37;56
+TT-Kazan-eşanjör1;temperature_tx;temperature_tx__open.png|temperature_tx__transit.png|temperature_tx__closed.png|temperature_tx__fault.png|temperature_tx__unknown.png;1423;477;37;56
 PT-602R;pressure_tx;pressure_tx__open.png|pressure_tx__transit.png|pressure_tx__closed.png|pressure_tx__fault.png|pressure_tx__unknown.png;1376;590;37;47
-TT-Kazan-eşanjör2;temperature_tx;temperature_tx__open.png|temperature_tx__transit.png|temperature_tx__closed.png|temperature_tx__fault.png|temperature_tx__unknown.png;1283;566;37;56
+TT-Kazan-eşanjör2;temperature_tx;temperature_tx__open.png|temperature_tx__transit.png|temperature_tx__closed.png|temperature_tx__fault.png|temperature_tx__unknown.png;1309;542;37;56
 PT-603R;pressure_tx;pressure_tx__open.png|pressure_tx__transit.png|pressure_tx__closed.png|pressure_tx__fault.png|pressure_tx__unknown.png;1262;656;37;47
-TT-Kazan-eşanjör3;temperature_tx;temperature_tx__open.png|temperature_tx__transit.png|temperature_tx__closed.png|temperature_tx__fault.png|temperature_tx__unknown.png;1169;632;37;56
+TT-Kazan-eşanjör3;temperature_tx;temperature_tx__open.png|temperature_tx__transit.png|temperature_tx__closed.png|temperature_tx__fault.png|temperature_tx__unknown.png;1195;608;37;56
 PT-çıkış;pressure_tx;pressure_tx__open.png|pressure_tx__transit.png|pressure_tx__closed.png|pressure_tx__fault.png|pressure_tx__unknown.png;1558;695;37;47
 TT-çıkış;temperature_tx;temperature_tx__open.png|temperature_tx__transit.png|temperature_tx__closed.png|temperature_tx__fault.png|temperature_tx__unknown.png;1583;700;37;56
 PT-yakıt;pressure_tx;pressure_tx__open.png|pressure_tx__transit.png|pressure_tx__closed.png|pressure_tx__fault.png|pressure_tx__unknown.png;999;654;37;47

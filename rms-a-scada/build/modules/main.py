@@ -11,6 +11,7 @@ FILTER = dict(width=20.0, a=3.0, flt=10.0, pdt=13.1, b=16.5)
 USM = dict(width=27.0, a=3.0, usm=11.0, pt=16.3, tt=19.3, b=24.0, bypass=10.8)   # bypass valve in line with the USM (0.2 left keeps 2-line stations clear)
 METER = dict(width=26.0, a=3.5, ft=11.0, pt=16.0, tt=19.0, b=23.0)
 REG = dict(width=27.5, a=3.5, ex=9.5, r=16.0, pt=20.6, b=24.5, cold=7.4, hot=12.2)
+EX_TT_DX = 2.9        # exchanger centre -> its outlet TT on the gas line
 INLET = dict(start=-14.0, valve=-8.5, pt=-6.0, tt=-3.0, supports=(-11.5, -4.5))
 EXIT = dict(sw=6.0, valve=11.5, pt=15.5, tt=18.5, end=21.0, supports=(4.3, 20.0))
 
@@ -117,8 +118,8 @@ def _regulation(sec, x0, ys, tags, shifts, ctx, heating) -> Block:
             blk.statics.append(Static("exchanger", x0 + g["ex"], y, 0.0))
         rtag = _inst(blk, tags, shifts, f"60{i}R", "regulator", x0 + g["r"], y)
         blk.statics.append(Static("pt", x0 + g["pt"], y, PZ, tag=f"PT-{rtag}"))
-        if heating:
-            blk.statics.append(Static("tt", x0 + g["hot"], y + 3.0, WZ_HOT, tag=f"TT-Kazan-eşanjör{i}"))
+        if heating:   # heater temperature TT on the gas line just after the exchanger
+            blk.statics.append(Static("tt", x0 + g["ex"] + EX_TT_DX, y, PZ, tag=f"TT-Kazan-eşanjör{i}"))
         if psv:
             _inst(blk, tags, shifts, f"608{'ABCD'[i - 1]}", "psv", x0 + g["b"], y)
         _inst(blk, tags, shifts, f"60{i}B", "valve_manual", x0 + g["b"] + psv, y)
@@ -191,7 +192,7 @@ def list_section(sec, x0, ys, tags, shifts, ctx) -> Block:
         if heating:
             ex = next(x for it, x, _ in placed if it.kind == "exchanger")
             hot, cold = ex + REG["hot"] - REG["ex"], ex + REG["cold"] - REG["ex"]
-            blk.statics.append(Static("tt", hot, y + 3.0, WZ_HOT, tag=f"TT-Kazan-eşanjör{i}"))
+            blk.statics.append(Static("tt", ex + EX_TT_DX, y, PZ, tag=f"TT-Kazan-eşanjör{i}"))
             blk.pipes.append(Pipe(((hot, y + 1.2, WZ_HOT), (ex + 1.0, y + 1.2, WZ_HOT)), 6, "hot"))
             blk.pipes.append(Pipe(((cold, y - 1.2, WZ_COLD), (ex - 1.0, y - 1.2, WZ_COLD)), 6, "cold"))
             blk.hot_x, blk.cold_x = hot, cold
