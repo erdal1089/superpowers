@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-_LABEL = {"open": "Açık / çalışıyor", "transit": "Ara durum", "closed": "Kapalı / duruyor",
+_LABEL = {"running_1": "Kazan çalışıyor", "open": "Açık / çalışıyor", "transit": "Ara durum", "closed": "Kapalı / duruyor",
           "fault": "Arıza", "unknown": "Sinyal yok"}
 
 
@@ -40,6 +40,13 @@ const imgs = rows.map(r => {{
   im.onmouseleave = () => tip.style.display = 'none';
   stage.appendChild(im); return [im, r];
 }});
+// running_1..3 are animation frames: step every image showing one of them
+setInterval(() => imgs.forEach(([im, r]) => {{
+  const f = r.files[+im.dataset.i], m = f.match(/__running_(\\d)\\.png$/);
+  if (!m) return;
+  const i = r.files.indexOf(f.replace(/_\\d\\.png$/, '_' + (m[1] % 3 + 1) + '.png'));
+  if (i >= 0) {{ im.dataset.i = i; im.src = SYM + r.files[i]; }}
+}}), 300);
 document.querySelectorAll('button[data-s]').forEach(b => b.onclick = () => imgs.forEach(([im, r]) => {{
   const i = r.files.findIndex(f => f.endsWith('__' + b.dataset.s + '.png'));
   const j = i >= 0 ? i : r.files.findIndex(f => f.endsWith('__unknown.png'));

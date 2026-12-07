@@ -47,4 +47,9 @@ def defs() -> str:
     for s in STATES:
         parts.append(_lin(f"g-state-{s}", state_stops(COLOR[s]), False))
         parts.append(_lin(f"g-state-{s}-v", state_stops(COLOR[s]), True))
+    # running boiler: lit burner window and its glow
+    parts.append('<radialGradient id="g-flame" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#fff3bf"/>'
+                 '<stop offset="0.45" stop-color="#ffb000"/><stop offset="1" stop-color="#e8590c"/></radialGradient>')
+    parts.append('<radialGradient id="g-flame-glow" r="50%"><stop offset="0" stop-color="#ffa94d" stop-opacity="0.8"/>'
+                 '<stop offset="1" stop-color="#ff922b" stop-opacity="0"/></radialGradient>')
     return "<defs>" + "".join(parts) + "</defs>"

@@ -14,7 +14,7 @@ SYMBOLS = {
     "slam_shut": ("open", "closed", "unknown"),
     "psv": ("open", "closed", "unknown"),
     "pressure_switch": ("open", "closed", "unknown"),
-    "heater": ("open", "closed", "fault", "unknown"),
+    "heater": ("running_1", "running_2", "running_3", "open", "closed", "fault", "unknown"),   # running_n: animation frames
     "pump": ("open", "closed", "fault", "unknown"),
     "turbine_meter": ("open", "fault", "unknown"),
     "usm": ("open", "fault", "unknown"),
@@ -180,7 +180,10 @@ HEATER_Z, HEATER_R, HEATER_HALF, HEATER_BURNER = 2.1, 1.4, 2.8, 3.8
 
 
 def _heater(state, axis):
-    """Fire-tube boiler on saddles: coloured shell, steel burner box at +u, stack at -u."""
+    """Fire-tube boiler on saddles: coloured shell, steel burner box at +u, stack at -u.
+    running_1..3: animation frames of a firing boiler (open shell + lit flame window + rising heat waves)."""
+    frame = int(state.rsplit("_", 1)[1]) if state and state.startswith("running") else 0
+    state = "open" if frame else state
     z, r, hl, bu = HEATER_Z, HEATER_R, HEATER_HALF, HEATER_BURNER
     s = shadow(0, 0, 1.7, 0)
     for u in (-hl + 0.8, hl - 0.8):
@@ -194,12 +197,39 @@ def _heater(state, axis):
     s += box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), 1.0, 3.0, T["s1"], T["s3"], T["s2"], T["edge"])
     wx, wy = P(*W(bu, 0, 2.0, axis)) if axis == "x" else P(*W(bu, 0.85, 2.0, axis))
     s += f'<circle cx="{f(wx)}" cy="{f(wy)}" r="2.6" fill="{T["lcd"]}" stroke="{T["s3"]}" stroke-width="1"/>'
+    if frame:
+        s += _flame(wx, wy, frame)
     # stack
     s += vcyl(*W(-hl + 0.8, 0, 0, axis)[:2], z + r - 0.2, 2.5, 0.34, dome=False)
     # combustion-air fan beside the burner (always steel; part of this sprite so nothing hides it)
     fx, fy, _ = W(bu - 0.6, 1.8, 0, axis)
     s += statics.fan(fx, fy, "y" if axis == "x" else "x")
+    if frame:
+        s += _heat_waves(axis, frame)
     return s
+
+
+def _flame(cx, cy, frame):
+    """Lit burner window: soft glow, orange window, flickering flame tongue (height per frame)."""
+    k = iso.S / iso.DEFAULT[0]
+    h = (4.2, 5.2, 3.6)[frame - 1] * k
+    return (f'<g data-part="flame"><circle cx="{f(cx)}" cy="{f(cy)}" r="{f(6 * k)}" fill="url(#g-flame-glow)"/>'
+            f'<circle cx="{f(cx)}" cy="{f(cy)}" r="2.6" fill="url(#g-flame)" stroke="#5c3d0a" stroke-width="1"/>'
+            f'<path d="M{f(cx - 1.3 * k)},{f(cy + 1.6 * k)} Q{f(cx - 1.6 * k)},{f(cy - 0.4 * k)} {f(cx)},{f(cy + 1.6 * k - h)} '
+            f'Q{f(cx + 1.6 * k)},{f(cy - 0.4 * k)} {f(cx + 1.3 * k)},{f(cy + 1.6 * k)} Z" fill="#fff9db" opacity="0.9"/></g>')
+
+
+def _heat_waves(axis, frame):
+    """Three wavy heat lines rising from the shell top; they climb a little each frame.
+    They stay below the stack top, so the sprite box does not grow."""
+    k = iso.S / iso.DEFAULT[0]
+    s = '<g data-part="heat">'
+    for u in (-0.9, 0.3, 1.5):
+        x, y = P(*W(u, 0, HEATER_Z + HEATER_R + 0.35, axis))
+        y -= (frame - 1) * 2.0 * k
+        d = f"M{f(x)},{f(y)} " + " ".join(f"q{f((2.2 if (i + frame) % 2 else -2.2) * k)},{f(-3 * k)} 0,{f(-6 * k)}" for i in range(2))
+        s += f'<path d="{d}" fill="none" stroke="#ff922b" stroke-width="{f(1.6 * k)}" stroke-linecap="round" opacity="0.9"/>'
+    return s + "</g>"
 
 
 def _pump(state, axis):

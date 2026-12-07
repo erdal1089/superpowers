@@ -41,6 +41,6 @@ Yakıt sayacı;fuel_meter;fuel_meter__open.png|fuel_meter__fault.png|fuel_meter_
 Pompa-1;pump;pump__open.png|pump__closed.png|pump__fault.png|pump__unknown.png;357;280;64;58
 Pompa-2;pump;pump__open.png|pump__closed.png|pump__fault.png|pump__unknown.png;479;350;64;58
 Pompa-3;pump;pump__open.png|pump__closed.png|pump__fault.png|pump__unknown.png;601;421;64;58
-Kazan-1;heater_y;heater_y__open.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;306;314;94;110
-Kazan-2;heater_y;heater_y__open.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;428;385;94;110
-Kazan-3;heater_y;heater_y__open.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;550;455;94;110
+Kazan-1;heater_y;heater_y__running_1.png|heater_y__running_2.png|heater_y__running_3.png|heater_y__open.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;306;314;94;110
+Kazan-2;heater_y;heater_y__running_1.png|heater_y__running_2.png|heater_y__running_3.png|heater_y__open.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;428;385;94;110
+Kazan-3;heater_y;heater_y__running_1.png|heater_y__running_2.png|heater_y__running_3.png|heater_y__open.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;550;455;94;110

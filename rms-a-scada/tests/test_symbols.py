@@ -11,7 +11,7 @@ EXPECTED = {
     "slam_shut": ("open", "closed", "unknown"),
     "psv": ("open", "closed", "unknown"),
     "pressure_switch": ("open", "closed", "unknown"),
-    "heater": ("open", "closed", "fault", "unknown"),
+    "heater": ("running_1", "running_2", "running_3", "open", "closed", "fault", "unknown"),
     "pump": ("open", "closed", "fault", "unknown"),
     "turbine_meter": ("open", "fault", "unknown"),
     "usm": ("open", "fault", "unknown"),
@@ -40,7 +40,8 @@ def test_registry():
 
 def test_state_color_used():
     for sym, axis, st in each():
-        assert f"g-state-{st}" in symbols.draw(sym, st, axis), (sym, axis, st)
+        colour = "open" if st.startswith("running") else st   # a running boiler keeps the open (green) shell
+        assert f"g-state-{colour}" in symbols.draw(sym, st, axis), (sym, axis, st)
     for sym in symbols.SYMBOLS:
         assert "g-state-" not in symbols.draw(sym, None, "x"), sym
 
@@ -103,3 +104,28 @@ def test_heater_more_compact():
 def test_transmitter_neutral_is_rosemount_blue():
     assert "g-rosemount" in symbols.draw("pressure_tx", None)
     assert "g-rosemount" not in symbols.draw("pressure_tx", "open")
+
+
+HEATER_BOXES = {7.6: (-35, -64, 77, 89), 8.5: (-40, -71, 87, 99), 9.4: (-43, -79, 94, 110)}
+
+
+def test_heater_running_frames_keep_the_sprite_size():
+    """User decision: the running animation must not change the boiler sprite's size or position."""
+    import iso
+    try:
+        for scale, box in HEATER_BOXES.items():
+            iso.set_scene(scale, *iso.DEFAULT[1:])
+            for axis in ("x", "y"):
+                assert symbols.local_box("heater", axis) == box, (scale, axis)
+    finally:
+        iso.reset()
+
+
+def test_heater_running_frames_animate():
+    for axis in ("x", "y"):
+        frames = [symbols.draw("heater", f"running_{n}", axis) for n in (1, 2, 3)]
+        assert len(set(frames)) == 3, "each frame differs"
+        assert all('data-part="flame"' in f and 'data-part="heat"' in f for f in frames)
+        for st in ("open", "closed", "fault", "unknown"):
+            s = symbols.draw("heater", st, axis)
+            assert 'data-part="flame"' not in s and 'data-part="heat"' not in s, st
