@@ -1,6 +1,8 @@
 """Stateful isometric symbols. draw() returns SVG in LOCAL px coordinates:
 (0, 0) is the screen position of the instance anchor (pipe centreline / floor centre)."""
 
+import math
+
 import iso
 from iso import P
 from prims import (R_MAJ, R_MIN, badge, box, end_ellipse, f, flange, hcyl, poly, shadow, tube, vcyl, TONES)
@@ -14,8 +16,8 @@ SYMBOLS = {
     "slam_shut": ("open", "closed", "unknown"),
     "psv": ("open", "closed", "unknown"),
     "pressure_switch": ("open", "closed", "unknown"),
-    "heater": ("running_1", "running_2", "running_3", "open", "closed", "fault", "unknown"),   # running_n: animation frames
-    "pump": ("open", "closed", "fault", "unknown"),
+    "heater": ("open", "running_1", "running_2", "running_3", "closed", "fault", "unknown"),   # running_n: animation frames
+    "pump": ("open", "running_1", "running_2", "running_3", "closed", "fault", "unknown"),     # running_n: animation frames
     "turbine_meter": ("open", "fault", "unknown"),
     "usm": ("open", "fault", "unknown"),
     "fuel_meter": ("open", "fault", "unknown"),
@@ -234,7 +236,10 @@ def _heat_waves(axis, frame):
 
 def _pump(state, axis):
     """End-suction circulation pump on a base frame: coloured volute, axial suction on +u,
-    discharge nozzle on top (offset -0.55 across), steel bearing frame and horizontal motor on -u."""
+    discharge nozzle on top (offset -0.55 across), steel bearing frame and horizontal motor on -u.
+    running_1..3: animation frames of a running pump (impeller vanes on the volute face turn 30 deg per frame)."""
+    frame = int(state.rsplit("_", 1)[1]) if state and state.startswith("running") else 0
+    state = "open" if frame else state
     s = shadow(*W(-1.0, 0, 0, axis)[:2], 1.3, -1.1)
     x0, y0, _ = W(-3.1, -0.85, 0, axis)
     x1, y1, _ = W(0.9, 0.85, 0, axis)
@@ -255,10 +260,24 @@ def _pump(state, axis):
     dx, dy, _ = W(0, -0.55, 0, axis)
     s += vcyl(dx, dy, 0.35, 1.05, 0.28, fill_id=f"g-state-{state}-v" if state else "g-steel-v", dome=False)
     s += end_ellipse(*P(dx, dy, 1.4), 0.42, "z", T["s2"], T["s3"], 1)
-    # axial suction nozzle + flange
+    if frame:
+        s += _impeller(axis, frame)
+    # axial suction nozzle + flange (drawn after the vanes so they turn behind it)
     s += hcyl(0.35, 1.2, 0.0, 0.0, 0.3, axis, "steel")
     s += flange(*W(1.2, 0, 0, axis), axis, 0.45)
     return s
+
+
+def _impeller(axis, frame):
+    """Four curved light vanes on the volute's +u face; 4-fold symmetry, so 3 x 30 deg loops seamlessly."""
+    k = iso.S / iso.DEFAULT[0]
+    s = '<g data-part="impeller">'
+    for n in range(4):
+        a = math.radians((frame - 1) * 30 + n * 90)
+        p = [P(*W(0.37, (0.35 + t * 0.5) * math.cos(a + t * 0.9), (0.35 + t * 0.5) * math.sin(a + t * 0.9), axis)) for t in (0, 0.5, 1)]
+        s += (f'<path d="M{f(p[0][0])},{f(p[0][1])} Q{f(p[1][0])},{f(p[1][1])} {f(p[2][0])},{f(p[2][1])}" fill="none" '
+              f'stroke="#d3f9d8" stroke-width="{f(1.6 * k)}" stroke-linecap="round"/>')
+    return s + "</g>"
 
 
 def _fuel_meter(state, axis):

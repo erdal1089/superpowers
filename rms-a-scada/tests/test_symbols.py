@@ -11,8 +11,8 @@ EXPECTED = {
     "slam_shut": ("open", "closed", "unknown"),
     "psv": ("open", "closed", "unknown"),
     "pressure_switch": ("open", "closed", "unknown"),
-    "heater": ("running_1", "running_2", "running_3", "open", "closed", "fault", "unknown"),
-    "pump": ("open", "closed", "fault", "unknown"),
+    "heater": ("open", "running_1", "running_2", "running_3", "closed", "fault", "unknown"),
+    "pump": ("open", "running_1", "running_2", "running_3", "closed", "fault", "unknown"),
     "turbine_meter": ("open", "fault", "unknown"),
     "usm": ("open", "fault", "unknown"),
     "fuel_meter": ("open", "fault", "unknown"),
@@ -129,3 +129,27 @@ def test_heater_running_frames_animate():
         for st in ("open", "closed", "fault", "unknown"):
             s = symbols.draw("heater", st, axis)
             assert 'data-part="flame"' not in s and 'data-part="heat"' not in s, st
+
+
+PUMP_BOXES = {7.6: {"x": (-29, -29, 52, 48), "y": (-16, -29, 52, 48)},
+              8.5: {"x": (-34, -32, 59, 53), "y": (-18, -32, 59, 53)},
+              9.4: {"x": (-37, -35, 64, 58), "y": (-19, -35, 64, 58)}}
+
+
+def test_pump_running_frames_keep_the_sprite_size():
+    import iso
+    try:
+        for scale, boxes in PUMP_BOXES.items():
+            iso.set_scene(scale, *iso.DEFAULT[1:])
+            for axis, box in boxes.items():
+                assert symbols.local_box("pump", axis) == box, (scale, axis)
+    finally:
+        iso.reset()
+
+
+def test_pump_running_frames_turn_the_impeller():
+    for axis in ("x", "y"):
+        frames = [symbols.draw("pump", f"running_{n}", axis) for n in (1, 2, 3)]
+        assert len(set(frames)) == 3 and all('data-part="impeller"' in f for f in frames)
+        for st in ("open", "closed", "fault", "unknown"):
+            assert 'data-part="impeller"' not in symbols.draw("pump", st, axis), st

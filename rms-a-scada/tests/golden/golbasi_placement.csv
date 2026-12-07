@@ -38,9 +38,9 @@ PAHH 211B;pressure_switch_y;pressure_switch_y__open.png|pressure_switch_y__close
 Yakıt sayacı;fuel_meter;fuel_meter__open.png|fuel_meter__fault.png|fuel_meter__unknown.png;1019;682;52;53
 710;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;931;637;50;46
 700;valve_manual;valve_manual__open.png|valve_manual__transit.png|valve_manual__closed.png|valve_manual__fault.png|valve_manual__unknown.png;918;691;50;46
-Pompa-1;pump;pump__open.png|pump__closed.png|pump__fault.png|pump__unknown.png;357;280;64;58
-Pompa-2;pump;pump__open.png|pump__closed.png|pump__fault.png|pump__unknown.png;479;350;64;58
-Pompa-3;pump;pump__open.png|pump__closed.png|pump__fault.png|pump__unknown.png;601;421;64;58
-Kazan-1;heater_y;heater_y__running_1.png|heater_y__running_2.png|heater_y__running_3.png|heater_y__open.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;306;314;94;110
-Kazan-2;heater_y;heater_y__running_1.png|heater_y__running_2.png|heater_y__running_3.png|heater_y__open.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;428;385;94;110
-Kazan-3;heater_y;heater_y__running_1.png|heater_y__running_2.png|heater_y__running_3.png|heater_y__open.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;550;455;94;110
+Pompa-1;pump;pump__open.png|pump__running_1.png|pump__running_2.png|pump__running_3.png|pump__closed.png|pump__fault.png|pump__unknown.png;357;280;64;58
+Pompa-2;pump;pump__open.png|pump__running_1.png|pump__running_2.png|pump__running_3.png|pump__closed.png|pump__fault.png|pump__unknown.png;479;350;64;58
+Pompa-3;pump;pump__open.png|pump__running_1.png|pump__running_2.png|pump__running_3.png|pump__closed.png|pump__fault.png|pump__unknown.png;601;421;64;58
+Kazan-1;heater_y;heater_y__open.png|heater_y__running_1.png|heater_y__running_2.png|heater_y__running_3.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;306;314;94;110
+Kazan-2;heater_y;heater_y__open.png|heater_y__running_1.png|heater_y__running_2.png|heater_y__running_3.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;428;385;94;110
+Kazan-3;heater_y;heater_y__open.png|heater_y__running_1.png|heater_y__running_2.png|heater_y__running_3.png|heater_y__closed.png|heater_y__fault.png|heater_y__unknown.png;550;455;94;110

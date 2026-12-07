@@ -135,7 +135,7 @@ Hazır istasyonlar (`stations/`): Gölbaşı, Ambarlı, EÜAŞ-1, EÜAŞ-2, Esen
 
 1. `background.png`'yi mimiğin (0,0) noktasına 1740×900 olarak koy.
 2. `placement.csv`'deki her satır için bir resim nesnesi ekle: sol üst köşe `x,y`, boyut `w×h`, dosyalar `out/semboller/<set>/` altında.
-3. `files` sütunundaki dosyaları tag değerine göre seç: open yeşil, transit sarı, closed kırmızı, fault mor, unknown gri. PSV ve basınç anahtarlarında open = normal, closed = alarm. Kazanda `running_1`, `running_2`, `running_3` çalışma animasyonunun kareleridir (alev penceresi yanar, gövdeden ısı dalgaları yükselir): kazan çalışırken bu üç resmi sırayla gösterin (ör. 300 ms aralıkla); `open` alevsiz yeşil gövdedir (hazır / beklemede).
+3. `files` sütunundaki dosyaları tag değerine göre seç: open yeşil, transit sarı, closed kırmızı, fault mor, unknown gri. PSV ve basınç anahtarlarında open = normal, closed = alarm. Kazanda `running_1`, `running_2`, `running_3` çalışma animasyonunun kareleridir (alev penceresi yanar, gövdeden ısı dalgaları yükselir): kazan çalışırken bu üç resmi sırayla gösterin (ör. 300 ms aralıkla); `open` alevsiz yeşil gövdedir (hazır / beklemede). Pompada da `running_1..3` aynı şekilde kullanılır (gövde önündeki çark kanatları döner); `open` hareketsiz yeşil pompadır.
 
 ## Geliştirme
 
