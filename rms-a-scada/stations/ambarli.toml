@@ -1,4 +1,4 @@
-# Ambarlı RMS A — filtre → ölçüm (A manuel, B aktüatörlü) → ısıtma+regülasyon; USM yok, yakıtta 710 yok
+# Ambarlı RMS A — filtre → ölçüm (A manuel, B aktüatörlü) → ısıtma+regülasyon (regülatör monitörlü, 60xB aktüatörlü); USM yok, yakıtta 710 yok
 istasyon = "AMBARLI RMS A"
 dosya_adi = "ambarli"
 
@@ -14,6 +14,8 @@ a_vanasi = "manuel"
 [[bolum]]
 tip = "heating_regulation"
 hat = 3
+# sonradan eklenenler: eşanjör ile regülatör arasına regülatör monitör, 60xB vanaları aktüatörlü (60xA manuel kalıyor)
+ekipman = ["60{i}A:vana", "esanjor", "60{i}M:monitor", "60{i}R:regulator", "pt", "60{i}B:aktuatorlu_vana"]
 
 [cikis]
 psv = "608A"
