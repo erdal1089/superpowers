@@ -153,3 +153,13 @@ def test_pump_running_frames_turn_the_impeller():
         assert len(set(frames)) == 3 and all('data-part="impeller"' in f for f in frames)
         for st in ("open", "closed", "fault", "unknown"):
             assert 'data-part="impeller"' not in symbols.draw("pump", st, axis), st
+
+
+def test_control_valves_have_electric_actuator_with_handwheel():
+    """User decision: FCV and OV (proportional) valves are drawn with an electric actuator and a side hand-wheel,
+    not the blue spring-diaphragm that made them look like regulators."""
+    for sym in ("flow_control_valve", "proportional_valve"):
+        for axis in ("x", "y"):
+            s = symbols.draw(sym, "open", axis)
+            assert 'data-part="handwheel"' in s, (sym, axis)
+            assert "g-act" not in s, (sym, axis)

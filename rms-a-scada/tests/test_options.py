@@ -78,6 +78,29 @@ def test_pid_group():
                    for p in hot for a, b in zip(p.points, p.points[1:])), v.tag
 
 
+def test_pid_group_between_boilers_and_pumps():
+    """EÜAŞ-1 layout (user decision): boilers -> shared collector -> PID valve group -> pump suction header;
+    the pump discharge still feeds the hot header to the exchangers. No pump draws straight from the collector."""
+    import modules.front as F
+    c = dataclasses.replace(golbasi(), isitma=dict(golbasi().isitma, pid_grubu=True))
+    st = ok(c)
+    valves = [i for i in st.instances if i.sym == "proportional_valve" or i.tag == "PID-KV"]
+    pumps = [i for i in st.instances if i.sym == "pump"]
+    heaters = [i for i in st.instances if i.sym == "heater"]
+    hot = [p for p in st.pipes if p.kind == "hot"]
+    assert min(v.x for v in valves) > max(h.x for h in heaters), "group sits past the boiler row"
+    # collector (boiler outlets): the thick hot run in front of the pumps that starts at the first boiler;
+    # it runs from the boilers to the group inlet and no further
+    col = [p for p in hot if p.width_px == 7 and len({q[1] for q in p.points}) == 1
+           and p.points[0][1] > max(m.y for m in pumps) and min(q[0] for q in p.points) <= min(h.x for h in heaters)]
+    assert col and max(q[0] for p in col for q in p.points) < min(v.x for v in valves)
+    y_col = col[0].points[0][1]
+    # each pump's suction comes from a header behind the collector, not from the collector itself
+    for pmp in pumps:
+        suction = [p for p in hot if p.points[-1][1] == pmp.y and abs(p.points[-1][0] - pmp.x) < 2.0]
+        assert suction and all(q[1] < y_col for q in suction[0].points), pmp.tag
+
+
 def test_metering_valve_types():
     t = tags(ok(with_section(2, a_vanasi="manuel", b_vanasi="manuel")))
     assert t["501A"].sym == "valve_manual" and t["501B"].sym == "valve_manual"

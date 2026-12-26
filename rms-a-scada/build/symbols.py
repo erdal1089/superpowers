@@ -368,20 +368,40 @@ def _usm(state, axis):
     return s
 
 
-def _flow_control_valve(state, axis):
-    """Globe control valve: coloured body, blue spring-diaphragm actuator, positioner."""
+def _handwheel(cx, cy, cz, r):
+    """Hand-wheel in the plane facing +y (rim, three spokes, hub)."""
+    pt = lambda a, rr: P(cx + rr * math.cos(a), cy, cz + rr * math.sin(a))
+    rim = " ".join(f"{f(x)},{f(y)}" for x, y in (pt(math.radians(a), r) for a in range(0, 361, 10)))
+    hx, hy = pt(0, 0)
+    out = (f'<polyline points="{rim}" fill="none" stroke="#212529" stroke-width="2.6"/>'
+           f'<polyline points="{rim}" fill="none" stroke="#868e96" stroke-width="1.2"/>')
+    for a in (90, 210, 330):
+        x, y = pt(math.radians(a), r)
+        out += f'<line x1="{f(hx)}" y1="{f(hy)}" x2="{f(x)}" y2="{f(y)}" stroke="#495057" stroke-width="1.2"/>'
+    return out + f'<circle cx="{f(hx)}" cy="{f(hy)}" r="1.6" fill="#343a40"/>'
+
+
+def _electric_control_valve(state, axis):
+    """Globe control valve with an electric actuator: coloured body and bonnet, steel yoke, grey motor housing
+    with a status window, hand-wheel on a shaft out of the left-front face (same side for both pipe axes)."""
     s = _stubs(axis, 1.25) + _flanges(axis, 1.0)
-    s += _body_cyl(state, -0.7, 0.7, 0.5, axis)
-    s += _ball(state, 0.72, 0.05, axis)
-    s += vcyl(0, 0, 0.7, 0.9, 0.12, dome=False)
-    X, Y1 = P(0, 0, 1.6)
-    _, Y2 = P(0, 0, 2.1)
-    rx, ry = 0.95 * R_MAJ * iso.S, 0.95 * R_MIN * iso.S
-    s += f'<path d="M{f(X - rx)},{f(Y2)} L{f(X - rx)},{f(Y1)} A{f(rx)},{f(ry)} 0 0 0 {f(X + rx)},{f(Y1)} L{f(X + rx)},{f(Y2)} Z" fill="url(#g-act)"/>'
-    s += f'<path d="M{f(X - rx)},{f(Y2)} A{f(rx)},{f(rx * 0.7)} 0 0 1 {f(X + rx)},{f(Y2)} Z" fill="url(#g-act)" stroke="#253888" stroke-width="0.8"/>'
-    px, py, _ = W(0.55, -0.7, 0, axis)
-    s += box(px - 0.25, py - 0.25, px + 0.25, py + 0.25, 1.0, 1.6, T["s1"], T["s3"], T["s2"], T["edge"])
+    s += _body_cyl(state, -0.7, 0.7, 0.5, axis) + _ball(state, 0.74, 0.05, axis)
+    s += vcyl(0, 0, 0.7, 0.35, 0.3, fill_id=f"g-state-{state}-v" if state else "g-steel-v", dome=False)
+    for v in (-0.3, 0.3):                         # yoke pillars
+        x_, y_, _ = W(0, v, 0, axis)
+        s += vcyl(x_, y_, 1.05, 0.5, 0.07, dome=False)
+    s += box(-0.62, -0.62, 0.62, 0.62, 1.55, 2.7, "#aeb6bd", "#5c6670", "#7d868e", T["edge"])   # motor housing
+    s += box(-0.5, -0.5, 0.5, 0.5, 2.7, 2.9, "#c9d0d6", "#6c757d", "#8a939b")
+    s += f'<g data-part="handwheel">{tube(P(0, 0.62, 2.1), P(0, 1.0, 2.1), 3, TONES["steel"])}{_handwheel(0, 1.0, 2.1, 0.5)}</g>'
+    wx, wy = P(*W(0.62, 0, 2.15, axis)) if axis == "x" else P(*W(0, 0.62, 2.15, axis))
+    s += (f'<rect x="{f(wx - 1)}" y="{f(wy - 3)}" width="6.5" height="5.5" rx="1" fill="{T["lcd"]}" stroke="#2b3138" stroke-width="0.6"/>'
+          f'<rect x="{f(wx)}" y="{f(wy - 1.6)}" width="4.2" height="1.4" fill="#40c057" opacity="0.9"/>')
     return s
+
+
+def _flow_control_valve(state, axis):
+    """Flow control valve (FCV-50x): electric actuated globe valve."""
+    return _electric_control_valve(state, axis)
 
 
 def _three_way_valve(state, axis):
@@ -411,22 +431,8 @@ def _rotary_meter(state, axis):
 
 
 def _proportional_valve(state, axis):
-    """Proportional (motorised) control valve: coloured globe body with bonnet, steel yoke and an
-    electric actuator housing with a position-indicator window."""
-    s = _stubs(axis, 1.3) + _flanges(axis, 1.05)
-    s += _body_cyl(state, -0.75, 0.75, 0.52, axis)
-    s += _ball(state, 0.8, 0.1, axis)
-    s += vcyl(0, 0, 0.75, 0.35, 0.36, fill_id=f"g-state-{state}-v" if state else "g-steel-v", dome=False)
-    for v in (-0.32, 0.32):                       # yoke pillars
-        x_, y_, _ = W(0, v, 0, axis)
-        s += vcyl(x_, y_, 1.1, 0.65, 0.07, dome=False)
-    s += vcyl(0, 0, 1.75, 1.0, 0.55, dome=False)  # actuator housing
-    X, Yt = P(0, 0, 2.75)
-    s += end_ellipse(X, Yt, 0.55, "z", T["s1"], T["s3"], 1)
-    s += end_ellipse(X, Yt, 0.22, "z", T["s3"])
-    wx, wy = P(*W(0.55, 0, 2.25, axis)) if axis == "x" else P(*W(0, 0.55, 2.25, axis))
-    s += f'<rect x="{f(wx - 3)}" y="{f(wy - 2.5)}" width="6" height="5" rx="1" fill="{T["lcd"]}" stroke="{T["s3"]}" stroke-width="0.6"/>'
-    return s
+    """Proportional (motorised) control valve OV-1/OV-2: same electric actuated globe valve as the FCV."""
+    return _electric_control_valve(state, axis)
 
 
 def _orifice_flanges(axis, state, r):

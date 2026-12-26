@@ -12,6 +12,7 @@ PUMP_FX, SUCTION_DX, COLD_DX = -4.5, 3.0, 1.0   # pump row behind the boilers (s
 D_FUEL, D_FUEL_A, D_FUEL_B, D_FUEL_BYP, D_FUEL_HDR, D_FRONT_DEPTH = 8.0, 5.0, 11.5, 14.5, 22.0, 24.0
 HEATER_DX, HEATER_DX0, PID_DX = 15.0, 2.0, 14.0   # heater x0 relative to the first header
 PID_DY, PID_HALF = 6.5, 3.5            # PID group: branch spacing (y) and half length (x)
+D_SUCTION, D_PID_UP = -1.5, 2.5        # PID group stations: pump suction header behind the pumps; top branch above the collector
 HEATING_RIGHT, FUEL_CLEAR = 6.5, 2.0   # boiler block's right reach past the last boiler; gap to the fuel line
 # fuel line x offsets relative to the last (outlet) header; fuel flows -x
 FUEL = dict(split=-6.5, ss=-10.5, join=-15.0, fm=-19.5, pt=-23.2, tt=-26.2, valve=-30.5,
@@ -53,23 +54,25 @@ def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel, dx
     pumps_x = [xh + PUMP_FX for xh in xs[len(xs) - n_pumps:]]
     pid_x = max(xs) + PID_DX if cfg.isitma["pid_grubu"] else None
     # corridor headers span the riser and every consumer, wherever the regulation section sits
-    hot_span = [hot_x] + pumps_x + ([pid_x] if pid_x is not None else [])
+    hot_span = [hot_x] + pumps_x
     cold_span = [cold_x] + [xh + COLD_DX for xh in xs]
     P(Pipe(((min(hot_span), y_hot, WZ_HOT), (max(hot_span), y_hot, WZ_HOT)), 7, "hot"))
     P(Pipe(((min(cold_span), y_cold, WZ_COLD), (max(cold_span), y_cold, WZ_COLD)), 7, "cold"))
+    z_top = HEATER_Z + HEATER_R
+    yp, y_col = f0 + D_PUMP + dy, f0 + D_COLLECTOR + dy
+    y_suc = yp + D_SUCTION      # pump suction header when the PID group sits between collector and pumps
     if pid_x is not None:
-        # PID group on the hot line: proportional valve / ball valve / proportional valve in parallel
-        rows = [y_hot + k * PID_DY for k in range(3)]
+        # PID group between the boilers and the pumps (EÜAŞ-1): collector -> inlet manifold xa ->
+        # OV-1 / PID-KV (manual bypass) / OV-2 in parallel -> outlet manifold xb -> pump suction header
+        rows = [y_col - D_PID_UP + k * PID_DY for k in range(3)]
         xa, xb = pid_x - PID_HALF, pid_x + PID_HALF
-        for x_ in (xa, xb):
-            P(Pipe(((x_, rows[0], WZ_HOT), (x_, rows[-1], WZ_HOT)), 6, "hot"))
-        for yr in rows[1:]:
+        P(Pipe(((xa, rows[0], WZ_HOT), (xa, rows[-1], WZ_HOT)), 6, "hot"))
+        P(Pipe(((xb, y_suc, WZ_HOT), (xb, rows[-1], WZ_HOT)), 6, "hot"))
+        for yr in rows:
             P(Pipe(((xa, yr, WZ_HOT), (xb, yr, WZ_HOT)), 6, "hot"))
         for (default, sym), yr in zip((("OV-1", "proportional_valve"), ("PID-KV", "valve_manual"),
                                        ("OV-2", "proportional_valve")), rows):
             _inst(blk, tags, shifts, default, sym, pid_x, yr, axis="x", z=WZ_HOT)
-    z_top = HEATER_Z + HEATER_R
-    yp, y_col = f0 + D_PUMP + dy, f0 + D_COLLECTOR + dy
     # fewer pumps than boilers: keep the slots nearest the hot header (right end), drop the far end
     pumps = [(i, xh + PUMP_FX) for i, xh in enumerate(xs[len(xs) - n_pumps:], 1)]
     # pumps first, so a boiler in front draws over the pump behind it
@@ -86,13 +89,20 @@ def heating(cfg, x_first, f0, hot_x, cold_x, ys_reg, tags, shifts, with_fuel, dx
         if with_fuel:
             y_hdr = f0 + D_FUEL_HDR + fuel_dy
             P(Pipe(((xh, y_hdr, PZ), (xh, y_hdr, 2.0), (xh, hy + HEATER_BURNER, 2.0)), 5, "fuel"))
+    y_from = y_suc if pid_x is not None else y_col
     for i, xp in pumps:
         xc = xp + SUCTION_DX
-        # shared collector -> axial suction ; discharge -> shared hot header
-        P(Pipe(((xc, y_col, WZ_HOT), (xc, yp, WZ_HOT), (xp + 1.2, yp, WZ_HOT)), 6, "hot"))
+        # suction (shared collector, or the suction header after the PID group) -> axial suction ;
+        # discharge -> shared hot header
+        P(Pipe(((xc, y_from, WZ_HOT), (xc, yp, WZ_HOT), (xp + 1.2, yp, WZ_HOT)), 6, "hot"))
         P(Pipe(((xp, yp - 0.55, WZ_HOT + 1.4), (xp, y_hot, WZ_HOT + 1.4), (xp, y_hot, WZ_HOT)), 6, "hot"))
-    xs_col = list(xs) + [xp + SUCTION_DX for _, xp in pumps]
-    P(Pipe(((min(xs_col), y_col, WZ_HOT), (max(xs_col), y_col, WZ_HOT)), 7, "hot"))
+    suctions = [xp + SUCTION_DX for _, xp in pumps]
+    if pid_x is not None:
+        P(Pipe(((min(xs), y_col, WZ_HOT), (pid_x - PID_HALF, y_col, WZ_HOT)), 7, "hot"))       # collector -> group
+        P(Pipe(((min(suctions), y_suc, WZ_HOT), (pid_x + PID_HALF, y_suc, WZ_HOT)), 7, "hot"))  # group -> pumps
+    else:
+        xs_col = list(xs) + suctions
+        P(Pipe(((min(xs_col), y_col, WZ_HOT), (max(xs_col), y_col, WZ_HOT)), 7, "hot"))
     return blk
 
 
